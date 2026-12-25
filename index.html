@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14201b">
+  <title>Jumla</title>
+  <link rel="stylesheet" href="assets/core.css">
+  <link rel="stylesheet" href="assets/shop.css">
+</head>
+<body class="shop-body">
+  <div id="storeHeader"></div>
+  <main id="view" tabindex="-1"></main>
+  <div id="storeFooter"></div>
+
+  <script src="assets/core.js"></script>
+  <script src="assets/shop.js"></script>
+  <script>
+    UI.storeChrome();
+    Router.start({ mount: '#view', routes: Shop.routes, home: 'home', onChange: Shop.onChange });
+  </script>
+</body>
+</html>
