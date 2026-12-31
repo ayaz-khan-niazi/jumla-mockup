@@ -80,6 +80,7 @@
 .auth-dl-row dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 .auth-terms { align-items: flex-start; line-height: 1.5; font-size: 13px; }
 .auth-terms input { margin-top: 2px; flex: none; }
+.auth-terms a { color: var(--brand); font-weight: 600; text-decoration: underline; }
 .auth-nav { gap: 10px; margin-top: 6px; }
 .auth-nav > span:empty { display: none; }
 

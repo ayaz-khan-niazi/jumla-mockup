@@ -1,9 +1,10 @@
 /* ==========================================================================
    Jumla — customer storefront (shop.js)
-   Routes: #/  #/shop  #/product/<id>  #/cart  #/checkout  #/done/<groupId>
-           #/info/delivery  #/info/returns
+   Routes: #/  #/shop  #/product/<id>  #/cart  #/checkout  #/done/<groupId>  #/help
+           #/info/terms  #/info/vendor-terms  #/info/returns  #/info/delivery
    Depends on core.js globals (DB, I18n, t, L, Auth, Catalog, Pricing, Cart,
-   Orders, UI, Router, Art). Never shows vendor identity — only the source type.
+   Orders, Support, UI, Router, Art). Buyers buy whole packs only and never see who
+   supplies a product: no vendor name and no own-stock / vendor-stock hint anywhere.
    ========================================================================== */
 (function () {
   'use strict';
@@ -18,7 +19,7 @@
       'shop.title.home': 'Wholesale clothing for retailers',
       'shop.hero.eyebrow': 'Wholesale marketplace · Saudi Arabia',
       'shop.hero.title': 'Stock your store at wholesale prices.',
-      'shop.hero.text': 'Buy apparel in bulk from Jumla and verified partner vendors. Clear minimum quantities, a lower price per piece as you order more, and a ZATCA-compliant tax invoice with every order.',
+      'shop.hero.text': 'Buy apparel in bulk, packed and ready for your shelves. Order by the pack, get a lower price per piece as you order more, and a ZATCA-compliant tax invoice with every order.',
       'shop.hero.cta': 'Browse the catalog',
       'shop.hero.stat.products': 'live products', 'shop.hero.stat.cats': 'categories', 'shop.hero.stat.cities': 'cities served',
       'shop.hero.card': 'How bulk pricing works', 'shop.hero.cardNote': 'The price per piece drops automatically as your total quantity grows.',
@@ -27,24 +28,24 @@
       'shop.deals.title': 'Current deals', 'shop.deals.sub': 'Limited-time discounts, applied on top of quantity pricing',
       'shop.viewAll': 'View all',
       'shop.how.title': 'How it works',
-      'shop.how.1.t': 'Choose products', 'shop.how.1.d': 'Browse by category and compare minimum order quantities.',
-      'shop.how.2.t': 'Unlock bulk prices', 'shop.how.2.d': 'Mix colors and sizes. The price per piece drops as your total quantity grows.',
+      'shop.how.1.t': 'Choose products', 'shop.how.1.d': 'Browse by category. Each product is sold in packs with the sizes listed.',
+      'shop.how.2.t': 'Unlock bulk prices', 'shop.how.2.d': 'Choose how many packs you need. The price per piece drops as your quantity grows.',
       'shop.how.3.t': 'Pay and get your VAT invoice', 'shop.how.3.d': 'Pay by mada, card, Apple Pay, STC Pay or bank transfer and receive a tax invoice.',
       'shop.how.4.t': 'Track your delivery', 'shop.how.4.d': 'Follow every shipment from confirmation to your door.',
       'shop.trust.1.t': 'ZATCA-compliant invoices', 'shop.trust.1.d': 'Tax invoices with your company VAT and CR details.',
-      'shop.trust.2.t': 'Verified suppliers only', 'shop.trust.2.d': 'Every partner vendor is reviewed and approved by Jumla.',
+      'shop.trust.2.t': 'Quality checked', 'shop.trust.2.d': 'Every product is reviewed before it goes on sale.',
       'shop.trust.3.t': 'Secure payments', 'shop.trust.3.d': 'mada, cards, Apple Pay, STC Pay and bank transfer.',
       'shop.trust.4.t': 'Kingdom-wide delivery', 'shop.trust.4.d': 'Tracked delivery to every region, or pickup in Riyadh.',
       'shop.sell.title': 'Are you a manufacturer or wholesaler?',
       'shop.sell.text': 'Reach retailers across the Kingdom. Jumla handles payments, invoicing and delivery for you.',
       'shop.sell.cta': 'Apply as a vendor',
 
-      'shop.fromPrice': 'From {price} / piece', 'shop.perPiece': '{price} / piece', 'shop.off': '{n}% off',
+      'shop.fromPrice': 'From {price} / piece', 'shop.perPiece': '{price} / piece', 'shop.perPack': '{price} / pack', 'shop.off': '{n}% off',
       'shop.exVatNote': 'Prices exclude 15% VAT',
 
       'shop.catalog': 'All products', 'shop.results': '{n} products', 'shop.results1': '1 product',
       'shop.filters': 'Filters', 'shop.f.category': 'Category', 'shop.f.allCats': 'All categories',
-      'shop.f.source': 'Sold by', 'shop.f.anySource': 'Any', 'shop.f.availability': 'Availability & offers',
+      'shop.f.availability': 'Availability & offers',
       'shop.f.sale': 'On sale', 'shop.f.stock': 'In stock only',
       'shop.sort': 'Sort by', 'shop.sort.featured': 'Featured', 'shop.sort.priceAsc': 'Price: low to high', 'shop.sort.priceDesc': 'Price: high to low',
       'shop.sort.newest': 'Newest', 'shop.sort.best': 'Best selling',
@@ -54,41 +55,44 @@
 
       'shop.pd.notFound': 'This product is not available', 'shop.pd.notFoundText': 'It may have been removed or is no longer offered.',
       'shop.backToShop': 'Back to shop',
-      'shop.pd.unitNow': 'Price per piece', 'shop.pd.tiers': 'Quantity pricing',
-      'shop.pd.tierRange': '{a}–{b} pcs', 'shop.pd.tierPlus': '{a}+ pcs', 'shop.pd.save': 'Save {n}%',
-      'shop.pd.tierNote': 'The tier is based on the total pieces of this product across all colors and sizes.',
-      'shop.pd.order': 'Build your order',
-      'shop.pd.step1': 'Choose a color', 'shop.pd.step2': 'Quantity per size — {color}',
-      'shop.pd.multiColor': 'You can order several colors. Quantities are kept when you switch colors.',
-      'shop.pd.selection': 'Your selection', 'shop.pd.pcs': '{n} pcs',
+      'shop.pd.tiers': 'Quantity pricing',
+      'shop.pd.tierRange': '{a}–{b} packs', 'shop.pd.tierPlus': '{a}+ packs', 'shop.pd.tierPcs': '{a}–{b} pcs', 'shop.pd.tierPcsPlus': '{a}+ pcs', 'shop.pd.save': 'Save {n}%',
+      'shop.pd.thQty': 'You order', 'shop.pd.thPiece': 'Per piece', 'shop.pd.thPack': 'Per pack',
+      'shop.pd.tierNote': 'The more packs you order, the lower the price of every piece. The price applies to the whole quantity.',
+      'shop.pd.packTitle': 'Ordered by the pack',
+      'shop.pd.packText': 'Each pack contains {n} pieces in these sizes: {sizes}. Sizes and colours are packed as listed — you only choose how many packs.',
+      'shop.pd.order': 'Choose your quantity', 'shop.pd.howMany': 'Number of packs',
+      'shop.pd.calc': '{packs} × {per} pcs = {pcs} pieces',
+      'shop.pd.pcs': '{n} pcs', 'shop.pd.packsPcs': '{packs} · {pcs} pcs', 'shop.pack1': '1 pack', 'shop.minPack1': 'Min. order 1 pack',
       'shop.pd.totalPcs': 'Total pieces', 'shop.pd.lineTotal': 'Total (excl. VAT)', 'shop.pd.savings': 'You save vs. base price',
-      'shop.pd.nudge': 'Add {n} more pieces to unlock {price} per piece.',
+      'shop.pd.nudge': 'Add {n} more to pay {price} per piece.',
       'shop.pd.bestTier': 'You have unlocked the best price for this product.',
-      'shop.pd.belowMoq': 'Minimum order is {moq} pieces. Add {n} more to continue.',
-      'shop.pd.overStock': 'Only {n} pieces are available.',
-      'shop.pd.inCart': 'Already in your cart: {n} pcs. Pricing uses the combined quantity.',
-      'shop.pd.add': 'Add to cart', 'shop.pd.added': '{n} pieces added to your cart', 'shop.pd.goCart': 'Go to cart',
-      'shop.pd.startHint': 'Enter quantities to see your price.',
+      'shop.pd.belowMoq': 'Minimum order is {moq} packs. Add {n} more to continue.',
+      'shop.pd.overStock': 'Only {n} packs are available.',
+      'shop.pd.allInCart': 'All available packs are already in your cart.',
+      'shop.pd.inCart': 'Already in your cart: {n}. Pricing uses the combined quantity.',
+      'shop.pd.add': 'Add to cart', 'shop.pd.added': '{n} added to your cart', 'shop.pd.goCart': 'Go to cart',
       'shop.pd.outTitle': 'Currently out of stock', 'shop.pd.outText': 'This product cannot be ordered right now. Browse similar products below.',
-      'shop.pd.details': 'Product details', 'shop.pd.fabric': 'Fabric', 'shop.pd.sizes': 'Sizes', 'shop.pd.colors': 'Colors', 'shop.pd.available': 'Available',
+      'shop.pd.details': 'Product details', 'shop.pd.fabric': 'Fabric', 'shop.pd.colors': 'Colours in the pack', 'shop.pd.available': 'Available',
       'shop.pd.desc': 'Description', 'shop.pd.delivery': 'Delivery & returns',
       'shop.pd.deliveryText': 'Delivery across the Kingdom in {eta}. Free standard delivery on orders over {amount}.',
-      'shop.pd.moreDelivery': 'Delivery information', 'shop.pd.moreReturns': 'Returns policy',
-      'shop.pd.related': 'More in {cat}', 'shop.pd.clearColor': 'Remove {color}',
-      'shop.dec': 'Decrease', 'shop.inc': 'Increase', 'shop.qtyFor': 'Quantity for size {size}',
+      'shop.pd.returnText': 'Damaged, wrong or missing goods can be returned within {n} days of delivery.',
+      'shop.pd.moreDelivery': 'Delivery information', 'shop.pd.moreReturns': 'Return policy',
+      'shop.pd.related': 'More in {cat}',
+      'shop.dec': 'Decrease', 'shop.inc': 'Increase',
 
-      'shop.cart.title': 'Your cart', 'shop.cart.items': '{n} products · {p} pieces',
-      'shop.cart.empty.title': 'Your cart is empty', 'shop.cart.empty.text': 'Browse the catalog and add products in bulk to get started.',
-      'shop.cart.tier': 'Tier {min}+ pcs', 'shop.cart.removeProduct': 'Remove product', 'shop.cart.removeLine': 'Remove line',
+      'shop.cart.title': 'Your cart', 'shop.cart.items': '{n} products · {k} packs · {p} pieces',
+      'shop.cart.empty.title': 'Your cart is empty', 'shop.cart.empty.text': 'Browse the catalog and add products by the pack to get started.',
+      'shop.cart.tier': 'Tier {min}+ packs', 'shop.cart.removeProduct': 'Remove',
       'shop.cart.continue': 'Continue shopping', 'shop.cart.summary': 'Order summary',
       'shop.cart.coupon': 'Coupon code', 'shop.cart.couponApplied': 'Coupon {code} applied', 'shop.cart.couponRemove': 'Remove coupon',
       'shop.cart.deliveryLater': 'Calculated at checkout', 'shop.cart.checkout': 'Proceed to checkout',
       'shop.cart.blocked': 'Resolve the highlighted items before checkout.',
-      'shop.cart.split': 'Your cart contains items from {n} sources. They will arrive as {n} separate shipments, each with its own tracking and invoice.',
-      'shop.cart.moqWarn': 'Minimum order for this product is {moq} pieces — add {n} more.',
-      'shop.cart.stockWarn': 'Only {n} pieces available — please reduce the quantity.',
+      'shop.cart.split': 'Your order will arrive in {n} separate shipments, each with its own tracking number and invoice.',
+      'shop.cart.moqWarn': 'Minimum order for this product is {moq} packs — add {n} more.',
+      'shop.cart.stockWarn': 'Only {n} packs available — please reduce the quantity.',
       'shop.cart.gone': 'Some items are no longer available and were removed from your cart.',
-      'shop.cart.pcsTotal': '{n} pcs in total',
+      'shop.cart.packsFor': 'Number of packs — {name}',
 
       'shop.co.title': 'Checkout',
       'shop.co.notCustomer': 'Ordering needs a customer account',
@@ -102,12 +106,15 @@
       'shop.co.bankInfo': 'Transfer the order total to the account below. Your order is confirmed once the payment is received.',
       'shop.co.bank': 'Bank', 'shop.co.beneficiary': 'Beneficiary', 'shop.co.refNote': 'Use your order number as the transfer reference.',
       'shop.co.cardMock': 'Demo: payment is simulated and no amount will be charged.',
+      'shop.co.soonNote': 'Not available yet',
       'shop.co.zatcaDesc': 'For VAT-registered businesses. Shows your company name, VAT and CR numbers.',
       'shop.co.simpleDesc': 'A simple receipt without your company tax details.',
       'shop.co.companyName': 'Company name', 'shop.co.saveProfile': 'Save these details to my profile',
       'shop.co.vatHint': '15 digits, starts and ends with 3', 'shop.co.crHint': '10 digits',
       'shop.co.notesPh': 'Delivery instructions, preferred time, packing requests…',
-      'shop.co.place': 'Place order', 'shop.co.terms': 'By placing this order you agree to the Jumla delivery and returns policy.',
+      'shop.co.place': 'Place order',
+      'shop.co.agree': 'I agree to the {terms} and {returns}.',
+      'shop.co.agreeNeeded': 'Tick the box to agree to the terms before placing your order.',
       'shop.co.fix': 'Please complete the highlighted fields.', 'shop.co.cartIssue': 'Your cart needs attention before checkout.',
       'shop.co.editCart': 'Edit cart', 'shop.co.shipments': 'Delivered as {n} separate shipments.',
       'shop.err.phone': 'Enter a valid Saudi mobile number', 'shop.err.postal': 'Postal code must be 5 digits',
@@ -115,27 +122,65 @@
 
       'shop.done.title': 'Thank you — your order is placed',
       'shop.done.text': 'You can follow its progress at any time from My orders.',
-      'shop.done.split': 'Your purchase was split into {n} orders because the items ship from different sources.',
-      'shop.done.ref': 'Reference {id}', 'shop.done.invoice': 'View tax invoice', 'shop.done.receipt': 'View receipt',
+      'shop.done.split': 'Your purchase was placed as {n} orders. Each one ships separately with its own tracking number and invoice.',
+      'shop.done.shipment': 'Shipment {i} of {n}', 'shop.done.ref': 'Reference {id}', 'shop.done.invoice': 'View tax invoice', 'shop.done.receipt': 'View receipt',
       'shop.done.bankPending': 'Awaiting your bank transfer of {amount} to {iban}.',
       'shop.done.notFound': 'We could not find this order.',
 
+      'shop.info.draft': 'Placeholder text for the demo. The final legal wording will be supplied by the company.',
+      'shop.info.updated': 'Last updated: {date}',
       'shop.info.delivery.intro': 'We deliver to every region of the Kingdom. Each order is packed, handed to our courier and tracked until it reaches you.',
       'shop.info.options': 'Delivery options', 'shop.info.fee': 'Fee', 'shop.info.eta': 'Estimated time',
       'shop.info.tracking': 'Tracking', 'shop.info.trackingText': 'Once your order ships you receive a tracking number. You can follow every step from My orders.',
-      'shop.info.split': 'Separate shipments', 'shop.info.splitText': 'Products sold by Jumla and products from partner vendors ship separately. Each shipment has its own order number, tracking and invoice; you pay once at checkout.',
+      'shop.info.split': 'Separate shipments', 'shop.info.splitText': 'Some orders arrive in more than one shipment. Each shipment has its own order number, tracking and invoice; you pay once at checkout.',
       'shop.info.cities': 'Main cities served',
+
       'shop.info.returns.intro': 'We want every wholesale order to arrive right. If something is wrong, we will make it right.',
-      'shop.info.r1.t': 'Return window', 'shop.info.r2.t': 'How to request a return',
-      'shop.info.r2.d': 'Open the order in My orders and contact our support team with the order number. We arrange collection from your address.',
-      'shop.info.r3.t': 'Refunds', 'shop.info.r3.d': 'Approved refunds go back to the original payment method within 5–10 business days after inspection.',
-      'shop.info.r4.t': 'Not returnable', 'shop.info.r4.d': 'Items with custom labels or printing, and goods that have been worn, washed or removed from their packaging.'
+      'shop.info.r1.t': 'Return window', 'shop.info.r1.d': 'You can request a return within {n} days of delivery.',
+      'shop.info.r5.t': 'What can be returned', 'shop.info.r5.d': 'Goods that arrived damaged or faulty, wrong items (a different product, pack or quantity than ordered) and missing items.',
+      'shop.info.r2.t': 'How to request a return',
+      'shop.info.r2.d': 'Open the order in My orders and choose “Request a return”. Pick the reason and add a short note or photos. Our team reviews every request and approves or declines it — usually within 2 business days.',
+      'shop.info.r3.t': 'Refunds', 'shop.info.r3.d': 'Once a return is approved we arrange collection. The refund goes back to the original payment method within 5–10 business days after the goods are checked.',
+      'shop.info.r4.t': 'Not returnable', 'shop.info.r4.d': 'Change of mind, goods that have been worn, washed or altered, and items with custom labels or printing.',
+
+      'shop.info.terms.intro': 'These terms apply to every purchase made on Jumla. By placing an order you accept them.',
+      'shop.info.t1.t': 'Your account', 'shop.info.t1.d': 'Jumla sells to businesses and retailers. Keep your company name, VAT and CR details accurate — they are printed on your tax invoices.',
+      'shop.info.t2.t': 'Ordering by the pack', 'shop.info.t2.d': 'Products are sold in packs exactly as described on the product page (pieces per pack and the sizes in it). Sizes and colours cannot be chosen separately. Each product has a minimum order in packs.',
+      'shop.info.t3.t': 'Prices and payment', 'shop.info.t3.d': 'Prices are per piece and exclude 15% VAT. The price per piece depends on the total quantity of that product in your order. Payment is taken when you place the order; bank transfers must arrive before the order is processed.',
+      'shop.info.t4.t': 'Delivery', 'shop.info.t4.d': 'Delivery times are estimates. An order may arrive in several shipments, each with its own tracking number and invoice.',
+      'shop.info.t5.t': 'Cancellations', 'shop.info.t5.d': 'If we cannot fulfil an order, we cancel it and refund any payment in full.',
+      'shop.info.t6.t': 'Returns', 'shop.info.t6.d': 'Returns follow our return policy.',
+      'shop.info.t7.t': 'Support', 'shop.info.t7.d': 'All questions and complaints are handled by Jumla customer support.',
+      'shop.info.t8.t': 'Governing law', 'shop.info.t8.d': 'These terms are governed by the laws of the Kingdom of Saudi Arabia.',
+
+      'shop.info.vendor.intro': 'This agreement applies to every vendor selling through Jumla. Vendors accept it when they apply.',
+      'shop.info.v1.t': 'Commission', 'shop.info.v1.d': 'Jumla charges a commission on the value of goods in each delivered order, at the rate agreed between the vendor and the platform. The standard rate is {pct}%. Jumla may change a vendor’s rate by mutual agreement; the current rate is always shown in the vendor portal.',
+      'shop.info.v2.t': 'Payouts', 'shop.info.v2.d': 'The order value minus commission is paid to the vendor’s registered bank account (IBAN) after the order has been delivered, in the next payout cycle.',
+      'shop.info.v3.t': 'Accepting orders within {h} hours', 'shop.info.v3.d': 'Vendors are notified of each new order and must accept it, or reject it with a reason, within {h} hours. A reminder is sent if there is no answer; if there is still no answer {g} hours later, the order is cancelled automatically and the buyer is refunded.',
+      'shop.info.v4.t': 'No direct contact with buyers', 'shop.info.v4.d': 'Jumla is the only point of contact for buyers. Vendors receive only the items and the delivery city, and must not contact buyers directly or include their own contact details in parcels.',
+      'shop.info.v5.t': 'Products and packs', 'shop.info.v5.d': 'Vendors describe each product accurately, including pieces per pack and the sizes in each pack, and keep stock up to date. Products go on sale after Jumla approves them.',
+      'shop.info.v6.t': 'Returns', 'shop.info.v6.d': 'Returns approved by Jumla under the buyer return policy are deducted from the vendor’s payout.',
+
+      'shop.help.title': 'Help & contact', 'shop.help.intro': 'Answers to common questions, and a quick way to reach our support team.',
+      'shop.help.faq': 'Frequently asked questions',
+      'shop.help.q1': 'How does ordering by the pack work?', 'shop.help.a1': 'Every product is sold in packs. The product page shows how many pieces are in a pack and which sizes it contains (for example “S-2, M-4, L-4, XL-2”). You choose only the number of packs; each product has a minimum order in packs.',
+      'shop.help.q2': 'Why does the price per piece change?', 'shop.help.a2': 'Prices drop as you order more. The price table on each product shows the price per piece and per pack for each quantity.',
+      'shop.help.q3': 'How long does delivery take?', 'shop.help.a3': 'Standard delivery takes a few working days across the Kingdom; express delivery and pickup in Riyadh are also available. Some orders arrive in more than one shipment, each with its own tracking number.',
+      'shop.help.q4': 'Will I get a tax invoice?', 'shop.help.a4': 'Yes. Choose “Tax invoice” at checkout and enter your company VAT and CR numbers. You can download every invoice from My orders.',
+      'shop.help.q5': 'How do I return goods?', 'shop.help.a5': 'If goods arrive damaged, wrong or missing, open the order in My orders and choose “Request a return” within {n} days of delivery. Our team reviews it and gets back to you.',
+      'shop.help.contact': 'Contact support', 'shop.help.whatsapp': 'Chat on WhatsApp', 'shop.help.phone': 'Phone', 'shop.help.email': 'Email', 'shop.help.hours': 'Working hours',
+      'shop.help.form': 'Send us a message', 'shop.help.formSub': 'We usually reply within one working day.',
+      'shop.help.name': 'Your name', 'shop.help.contactField': 'Phone or email', 'shop.help.subject': 'Subject', 'shop.help.message': 'Message',
+      'shop.help.order': 'Order number', 'shop.help.send': 'Send message',
+      'shop.help.sent': 'Thank you — your request {id} has been received.', 'shop.help.sentText': 'Our support team will reply to you soon. Please keep the request number for reference.',
+      'shop.help.another': 'Send another message', 'shop.help.fab': 'Help',
+      'shop.err.contact': 'Enter a valid phone number or email'
     },
     ar: {
       'shop.title.home': 'ملابس بالجملة لتجار التجزئة',
       'shop.hero.eyebrow': 'سوق الجملة · المملكة العربية السعودية',
       'shop.hero.title': 'جهّز متجرك بأسعار الجملة.',
-      'shop.hero.text': 'اشترِ الملابس بالجملة من جملة ومن موردين شركاء موثّقين. حد أدنى واضح للطلب، وسعر أقل للقطعة كلما زادت الكمية، وفاتورة ضريبية متوافقة مع متطلبات هيئة الزكاة والضريبة والجمارك مع كل طلب.',
+      'shop.hero.text': 'اشترِ الملابس بالجملة مغلّفة وجاهزة للعرض في متجرك. اطلب بالعبوة، واحصل على سعر أقل للقطعة كلما زادت الكمية، وفاتورة ضريبية متوافقة مع متطلبات هيئة الزكاة والضريبة والجمارك مع كل طلب.',
       'shop.hero.cta': 'تصفّح المنتجات',
       'shop.hero.stat.products': 'منتج متاح', 'shop.hero.stat.cats': 'أقسام', 'shop.hero.stat.cities': 'مدينة نخدمها',
       'shop.hero.card': 'كيف تعمل أسعار الجملة', 'shop.hero.cardNote': 'ينخفض سعر القطعة تلقائياً كلما زادت الكمية الإجمالية.',
@@ -144,24 +189,24 @@
       'shop.deals.title': 'عروض حالية', 'shop.deals.sub': 'خصومات لفترة محدودة تُضاف إلى أسعار الكميات',
       'shop.viewAll': 'عرض الكل',
       'shop.how.title': 'كيف تعمل جملة',
-      'shop.how.1.t': 'اختر المنتجات', 'shop.how.1.d': 'تصفّح الأقسام وقارن الحد الأدنى لطلب كل منتج.',
-      'shop.how.2.t': 'احصل على سعر الجملة', 'shop.how.2.d': 'نوّع الألوان والمقاسات، وينخفض سعر القطعة كلما زادت الكمية الإجمالية.',
+      'shop.how.1.t': 'اختر المنتجات', 'shop.how.1.d': 'تصفّح الأقسام. كل منتج يباع بالعبوة مع توضيح المقاسات التي تحتويها.',
+      'shop.how.2.t': 'احصل على سعر الجملة', 'shop.how.2.d': 'اختر عدد العبوات التي تحتاجها، وينخفض سعر القطعة كلما زادت الكمية.',
       'shop.how.3.t': 'ادفع واستلم فاتورتك الضريبية', 'shop.how.3.d': 'ادفع عبر مدى أو البطاقة أو Apple Pay أو STC Pay أو التحويل البنكي، واستلم فاتورة ضريبية.',
       'shop.how.4.t': 'تابع التوصيل', 'shop.how.4.d': 'تابع كل شحنة من تأكيد الطلب حتى وصولها إليك.',
       'shop.trust.1.t': 'فواتير متوافقة مع الهيئة', 'shop.trust.1.d': 'فواتير ضريبية تتضمن الرقم الضريبي والسجل التجاري لمنشأتك.',
-      'shop.trust.2.t': 'موردون موثّقون فقط', 'shop.trust.2.d': 'تراجع جملة كل مورد شريك وتعتمده قبل عرض منتجاته.',
+      'shop.trust.2.t': 'جودة مضمونة', 'shop.trust.2.d': 'نراجع كل منتج قبل عرضه للبيع.',
       'shop.trust.3.t': 'مدفوعات آمنة', 'shop.trust.3.d': 'مدى والبطاقات وApple Pay وSTC Pay والتحويل البنكي.',
       'shop.trust.4.t': 'توصيل لجميع المناطق', 'shop.trust.4.d': 'توصيل مع التتبع لكل مناطق المملكة، أو الاستلام من الرياض.',
       'shop.sell.title': 'هل أنت مصنع أو تاجر جملة؟',
       'shop.sell.text': 'صِل إلى تجار التجزئة في جميع أنحاء المملكة، وتتولى جملة عنك الدفع والفوترة والتوصيل.',
       'shop.sell.cta': 'قدّم طلب الانضمام كمورد',
 
-      'shop.fromPrice': 'من {price} للقطعة', 'shop.perPiece': '{price} للقطعة', 'shop.off': 'خصم {n}٪',
+      'shop.fromPrice': 'من {price} للقطعة', 'shop.perPiece': '{price} للقطعة', 'shop.perPack': '{price} للعبوة', 'shop.off': 'خصم {n}٪',
       'shop.exVatNote': 'الأسعار لا تشمل ضريبة القيمة المضافة ١٥٪',
 
       'shop.catalog': 'جميع المنتجات', 'shop.results': '{n} منتج', 'shop.results1': 'منتج واحد',
       'shop.filters': 'التصفية', 'shop.f.category': 'القسم', 'shop.f.allCats': 'جميع الأقسام',
-      'shop.f.source': 'البائع', 'shop.f.anySource': 'الكل', 'shop.f.availability': 'التوفر والعروض',
+      'shop.f.availability': 'التوفر والعروض',
       'shop.f.sale': 'عليها خصم', 'shop.f.stock': 'المتوفر فقط',
       'shop.sort': 'ترتيب حسب', 'shop.sort.featured': 'المميزة', 'shop.sort.priceAsc': 'السعر: من الأقل إلى الأعلى', 'shop.sort.priceDesc': 'السعر: من الأعلى إلى الأقل',
       'shop.sort.newest': 'الأحدث', 'shop.sort.best': 'الأكثر مبيعاً',
@@ -171,41 +216,44 @@
 
       'shop.pd.notFound': 'هذا المنتج غير متاح', 'shop.pd.notFoundText': 'ربما أُزيل أو لم يعد معروضاً.',
       'shop.backToShop': 'العودة إلى المتجر',
-      'shop.pd.unitNow': 'سعر القطعة', 'shop.pd.tiers': 'أسعار الكميات',
-      'shop.pd.tierRange': '{a}–{b} قطعة', 'shop.pd.tierPlus': '{a} قطعة فأكثر', 'shop.pd.save': 'وفّر {n}٪',
-      'shop.pd.tierNote': 'تُحدَّد الشريحة حسب إجمالي قطع هذا المنتج بجميع ألوانه ومقاساته.',
-      'shop.pd.order': 'جهّز طلبك',
-      'shop.pd.step1': 'اختر اللون', 'shop.pd.step2': 'الكمية لكل مقاس — {color}',
-      'shop.pd.multiColor': 'يمكنك طلب أكثر من لون، وتبقى الكميات محفوظة عند التبديل بين الألوان.',
-      'shop.pd.selection': 'اختياراتك', 'shop.pd.pcs': '{n} قطعة',
+      'shop.pd.tiers': 'أسعار الكميات',
+      'shop.pd.tierRange': '{a}–{b} عبوة', 'shop.pd.tierPlus': '{a} عبوة فأكثر', 'shop.pd.tierPcs': '{a}–{b} قطعة', 'shop.pd.tierPcsPlus': '{a} قطعة فأكثر', 'shop.pd.save': 'وفّر {n}٪',
+      'shop.pd.thQty': 'الكمية', 'shop.pd.thPiece': 'سعر القطعة', 'shop.pd.thPack': 'سعر العبوة',
+      'shop.pd.tierNote': 'كلما زاد عدد العبوات انخفض سعر كل قطعة، ويُطبَّق السعر على الكمية كاملة.',
+      'shop.pd.packTitle': 'الطلب بالعبوة',
+      'shop.pd.packText': 'تحتوي كل عبوة على {n} قطعة بالمقاسات التالية: {sizes}. المقاسات والألوان معبّأة كما هو موضح، وتختار أنت عدد العبوات فقط.',
+      'shop.pd.order': 'اختر الكمية', 'shop.pd.howMany': 'عدد العبوات',
+      'shop.pd.calc': '{packs} × {per} قطعة = {pcs} قطعة',
+      'shop.pd.pcs': '{n} قطعة', 'shop.pd.packsPcs': '{packs} · {pcs} قطعة', 'shop.pack1': 'عبوة واحدة', 'shop.minPack1': 'الحد الأدنى عبوة واحدة',
       'shop.pd.totalPcs': 'إجمالي القطع', 'shop.pd.lineTotal': 'الإجمالي (غير شامل الضريبة)', 'shop.pd.savings': 'توفيرك مقارنة بالسعر الأساسي',
-      'shop.pd.nudge': 'أضف {n} قطعة أخرى لتحصل على سعر {price} للقطعة.',
+      'shop.pd.nudge': 'أضف {n} أخرى ليصبح سعر القطعة {price}.',
       'shop.pd.bestTier': 'حصلت على أفضل سعر لهذا المنتج.',
-      'shop.pd.belowMoq': 'الحد الأدنى للطلب {moq} قطعة. أضف {n} قطعة أخرى للمتابعة.',
-      'shop.pd.overStock': 'المتوفر {n} قطعة فقط.',
-      'shop.pd.inCart': 'في سلتك حالياً {n} قطعة، ويُحتسب السعر على الكمية الإجمالية.',
-      'shop.pd.add': 'أضف إلى السلة', 'shop.pd.added': 'تمت إضافة {n} قطعة إلى سلتك', 'shop.pd.goCart': 'الذهاب إلى السلة',
-      'shop.pd.startHint': 'أدخل الكميات لمعرفة السعر.',
+      'shop.pd.belowMoq': 'الحد الأدنى للطلب {moq} عبوة. أضف {n} أخرى للمتابعة.',
+      'shop.pd.overStock': 'المتوفر {n} عبوة فقط.',
+      'shop.pd.allInCart': 'كل العبوات المتوفرة موجودة في سلتك.',
+      'shop.pd.inCart': 'في سلتك حالياً {n}، ويُحتسب السعر على الكمية الإجمالية.',
+      'shop.pd.add': 'أضف إلى السلة', 'shop.pd.added': 'تمت إضافة {n} إلى سلتك', 'shop.pd.goCart': 'الذهاب إلى السلة',
       'shop.pd.outTitle': 'غير متوفر حالياً', 'shop.pd.outText': 'لا يمكن طلب هذا المنتج حالياً. تصفّح المنتجات المشابهة أدناه.',
-      'shop.pd.details': 'تفاصيل المنتج', 'shop.pd.fabric': 'الخامة', 'shop.pd.sizes': 'المقاسات', 'shop.pd.colors': 'الألوان', 'shop.pd.available': 'الكمية المتوفرة',
+      'shop.pd.details': 'تفاصيل المنتج', 'shop.pd.fabric': 'الخامة', 'shop.pd.colors': 'الألوان في العبوة', 'shop.pd.available': 'الكمية المتوفرة',
       'shop.pd.desc': 'الوصف', 'shop.pd.delivery': 'التوصيل والإرجاع',
       'shop.pd.deliveryText': 'توصيل لجميع مناطق المملكة خلال {eta}. التوصيل العادي مجاني للطلبات التي تتجاوز {amount}.',
+      'shop.pd.returnText': 'يمكن إرجاع البضاعة التالفة أو الخاطئة أو الناقصة خلال {n} أيام من الاستلام.',
       'shop.pd.moreDelivery': 'معلومات التوصيل', 'shop.pd.moreReturns': 'سياسة الإرجاع',
-      'shop.pd.related': 'المزيد من قسم {cat}', 'shop.pd.clearColor': 'إزالة {color}',
-      'shop.dec': 'إنقاص', 'shop.inc': 'زيادة', 'shop.qtyFor': 'الكمية للمقاس {size}',
+      'shop.pd.related': 'المزيد من قسم {cat}',
+      'shop.dec': 'إنقاص', 'shop.inc': 'زيادة',
 
-      'shop.cart.title': 'سلة المشتريات', 'shop.cart.items': '{n} منتج · {p} قطعة',
-      'shop.cart.empty.title': 'سلتك فارغة', 'shop.cart.empty.text': 'تصفّح المنتجات وأضف ما تحتاجه بالجملة للبدء.',
-      'shop.cart.tier': 'شريحة {min} قطعة فأكثر', 'shop.cart.removeProduct': 'إزالة المنتج', 'shop.cart.removeLine': 'إزالة السطر',
+      'shop.cart.title': 'سلة المشتريات', 'shop.cart.items': '{n} منتج · {k} عبوة · {p} قطعة',
+      'shop.cart.empty.title': 'سلتك فارغة', 'shop.cart.empty.text': 'تصفّح المنتجات وأضف ما تحتاجه بالعبوة للبدء.',
+      'shop.cart.tier': 'شريحة {min} عبوة فأكثر', 'shop.cart.removeProduct': 'إزالة',
       'shop.cart.continue': 'متابعة التسوق', 'shop.cart.summary': 'ملخص الطلب',
       'shop.cart.coupon': 'رمز الخصم', 'shop.cart.couponApplied': 'تم تطبيق رمز الخصم {code}', 'shop.cart.couponRemove': 'إزالة رمز الخصم',
       'shop.cart.deliveryLater': 'يُحتسب عند إتمام الطلب', 'shop.cart.checkout': 'المتابعة لإتمام الطلب',
       'shop.cart.blocked': 'يرجى معالجة الملاحظات الظاهرة قبل إتمام الطلب.',
-      'shop.cart.split': 'تحتوي سلتك على منتجات من {n} مصادر، وستصلك في {n} شحنات منفصلة لكل منها رقم تتبع وفاتورة مستقلة.',
-      'shop.cart.moqWarn': 'الحد الأدنى لطلب هذا المنتج {moq} قطعة — أضف {n} قطعة أخرى.',
-      'shop.cart.stockWarn': 'المتوفر {n} قطعة فقط — يرجى تقليل الكمية.',
+      'shop.cart.split': 'سيصلك طلبك في {n} شحنات منفصلة، لكل منها رقم تتبع وفاتورة مستقلة.',
+      'shop.cart.moqWarn': 'الحد الأدنى لطلب هذا المنتج {moq} عبوة — أضف {n} أخرى.',
+      'shop.cart.stockWarn': 'المتوفر {n} عبوة فقط — يرجى تقليل الكمية.',
       'shop.cart.gone': 'بعض المنتجات لم تعد متاحة وتمت إزالتها من سلتك.',
-      'shop.cart.pcsTotal': 'الإجمالي {n} قطعة',
+      'shop.cart.packsFor': 'عدد العبوات — {name}',
 
       'shop.co.title': 'إتمام الطلب',
       'shop.co.notCustomer': 'الطلب يتطلب حساب عميل',
@@ -219,12 +267,15 @@
       'shop.co.bankInfo': 'حوّل إجمالي الطلب إلى الحساب أدناه، وسيتم تأكيد طلبك فور استلام المبلغ.',
       'shop.co.bank': 'البنك', 'shop.co.beneficiary': 'المستفيد', 'shop.co.refNote': 'اكتب رقم الطلب في خانة مرجع التحويل.',
       'shop.co.cardMock': 'تجربة: عملية الدفع محاكاة ولن يُخصم أي مبلغ.',
+      'shop.co.soonNote': 'غير متاح حالياً',
       'shop.co.zatcaDesc': 'للمنشآت المسجلة في ضريبة القيمة المضافة، وتتضمن اسم المنشأة والرقم الضريبي والسجل التجاري.',
       'shop.co.simpleDesc': 'إيصال مبسّط لا يتضمن البيانات الضريبية لمنشأتك.',
       'shop.co.companyName': 'اسم المنشأة', 'shop.co.saveProfile': 'حفظ هذه البيانات في ملفي',
       'shop.co.vatHint': '١٥ رقماً يبدأ وينتهي بالرقم ٣', 'shop.co.crHint': '١٠ أرقام',
       'shop.co.notesPh': 'تعليمات التوصيل أو الوقت المفضّل أو طلبات التغليف…',
-      'shop.co.place': 'تأكيد الطلب', 'shop.co.terms': 'بتأكيد الطلب فإنك توافق على سياسة التوصيل والإرجاع في جملة.',
+      'shop.co.place': 'تأكيد الطلب',
+      'shop.co.agree': 'أوافق على {terms} و{returns}.',
+      'shop.co.agreeNeeded': 'يرجى تحديد خانة الموافقة على الشروط قبل تأكيد الطلب.',
       'shop.co.fix': 'يرجى استكمال الحقول المحددة.', 'shop.co.cartIssue': 'سلتك تحتاج إلى مراجعة قبل إتمام الطلب.',
       'shop.co.editCart': 'تعديل السلة', 'shop.co.shipments': 'سيصل الطلب في {n} شحنات منفصلة.',
       'shop.err.phone': 'أدخل رقم جوال سعودي صحيح', 'shop.err.postal': 'الرمز البريدي يتكون من ٥ أرقام',
@@ -232,21 +283,59 @@
 
       'shop.done.title': 'شكراً لك — تم استلام طلبك',
       'shop.done.text': 'يمكنك متابعة حالة الطلب في أي وقت من صفحة طلباتي.',
-      'shop.done.split': 'تم تقسيم مشترياتك إلى {n} طلبات لأن المنتجات تُشحن من مصادر مختلفة.',
-      'shop.done.ref': 'المرجع {id}', 'shop.done.invoice': 'عرض الفاتورة الضريبية', 'shop.done.receipt': 'عرض الإيصال',
+      'shop.done.split': 'تم تسجيل مشترياتك في {n} طلبات، يُشحن كل منها بشكل منفصل برقم تتبع وفاتورة مستقلة.',
+      'shop.done.shipment': 'الشحنة {i} من {n}', 'shop.done.ref': 'المرجع {id}', 'shop.done.invoice': 'عرض الفاتورة الضريبية', 'shop.done.receipt': 'عرض الإيصال',
       'shop.done.bankPending': 'بانتظار تحويلك البنكي بمبلغ {amount} إلى الحساب {iban}.',
       'shop.done.notFound': 'لم نتمكن من العثور على هذا الطلب.',
 
+      'shop.info.draft': 'نص مبدئي لأغراض العرض. ستزوّدنا الشركة بالصياغة القانونية النهائية.',
+      'shop.info.updated': 'آخر تحديث: {date}',
       'shop.info.delivery.intro': 'نوصل الطلبات إلى جميع مناطق المملكة. يُجهَّز كل طلب ويُسلَّم لشركة الشحن ويمكنك تتبعه حتى يصل إليك.',
       'shop.info.options': 'خيارات التوصيل', 'shop.info.fee': 'الرسوم', 'shop.info.eta': 'المدة المتوقعة',
       'shop.info.tracking': 'التتبع', 'shop.info.trackingText': 'عند شحن طلبك يصلك رقم تتبع، ويمكنك متابعة كل مرحلة من صفحة طلباتي.',
-      'shop.info.split': 'الشحنات المنفصلة', 'shop.info.splitText': 'تُشحن المنتجات التي تبيعها جملة ومنتجات الموردين الشركاء بشكل منفصل. لكل شحنة رقم طلب وتتبع وفاتورة مستقلة، وتدفع مرة واحدة عند إتمام الطلب.',
+      'shop.info.split': 'الشحنات المنفصلة', 'shop.info.splitText': 'قد تصل بعض الطلبات في أكثر من شحنة. لكل شحنة رقم طلب وتتبع وفاتورة مستقلة، وتدفع مرة واحدة عند إتمام الطلب.',
       'shop.info.cities': 'أبرز المدن التي نخدمها',
+
       'shop.info.returns.intro': 'نحرص على أن يصلك كل طلب جملة كما ينبغي، وإن حدث خطأ فسنعالجه.',
-      'shop.info.r1.t': 'مدة الإرجاع', 'shop.info.r2.t': 'طريقة طلب الإرجاع',
-      'shop.info.r2.d': 'افتح الطلب من صفحة طلباتي وتواصل مع فريق الدعم مع ذكر رقم الطلب، وسنرتب استلام البضاعة من عنوانك.',
-      'shop.info.r3.t': 'استرداد المبلغ', 'shop.info.r3.d': 'يُعاد المبلغ المعتمد إلى وسيلة الدفع الأصلية خلال ٥–١٠ أيام عمل بعد فحص البضاعة.',
-      'shop.info.r4.t': 'منتجات لا تُرجع', 'shop.info.r4.d': 'المنتجات ذات الملصقات أو الطباعة الخاصة، والبضاعة التي استُخدمت أو غُسلت أو أُخرجت من تغليفها.'
+      'shop.info.r1.t': 'مدة الإرجاع', 'shop.info.r1.d': 'يمكنك طلب الإرجاع خلال {n} أيام من استلام الطلب.',
+      'shop.info.r5.t': 'ما يمكن إرجاعه', 'shop.info.r5.d': 'البضاعة التي وصلت تالفة أو معيبة، والمنتجات الخاطئة (منتج أو عبوة أو كمية تختلف عن الطلب)، والمنتجات الناقصة.',
+      'shop.info.r2.t': 'طريقة طلب الإرجاع',
+      'shop.info.r2.d': 'افتح الطلب من صفحة طلباتي واختر «طلب إرجاع»، ثم حدّد السبب وأضف ملاحظة قصيرة أو صوراً. يراجع فريقنا كل طلب ويقبله أو يرفضه — عادةً خلال يومي عمل.',
+      'shop.info.r3.t': 'استرداد المبلغ', 'shop.info.r3.d': 'بعد قبول الإرجاع نرتب استلام البضاعة، ويُعاد المبلغ إلى وسيلة الدفع الأصلية خلال ٥–١٠ أيام عمل بعد فحصها.',
+      'shop.info.r4.t': 'منتجات لا تُرجع', 'shop.info.r4.d': 'تغيير الرأي، والبضاعة التي استُخدمت أو غُسلت أو عُدّلت، والمنتجات ذات الملصقات أو الطباعة الخاصة.',
+
+      'shop.info.terms.intro': 'تنطبق هذه الشروط على جميع المشتريات عبر جملة، وبتأكيد الطلب فإنك توافق عليها.',
+      'shop.info.t1.t': 'حسابك', 'shop.info.t1.d': 'تبيع جملة للمنشآت ومحلات التجزئة. يرجى الحفاظ على صحة اسم المنشأة والرقم الضريبي والسجل التجاري، فهي تظهر في فواتيرك الضريبية.',
+      'shop.info.t2.t': 'الطلب بالعبوة', 'shop.info.t2.d': 'تباع المنتجات بالعبوات كما هي موصوفة في صفحة المنتج (عدد القطع في العبوة ومقاساتها)، ولا يمكن اختيار المقاسات أو الألوان بشكل منفصل. لكل منتج حد أدنى للطلب بالعبوات.',
+      'shop.info.t3.t': 'الأسعار والدفع', 'shop.info.t3.d': 'الأسعار للقطعة ولا تشمل ضريبة القيمة المضافة ١٥٪. يعتمد سعر القطعة على إجمالي كمية المنتج في طلبك. يتم الدفع عند تأكيد الطلب، ويجب أن يصل التحويل البنكي قبل تجهيز الطلب.',
+      'shop.info.t4.t': 'التوصيل', 'shop.info.t4.d': 'مواعيد التوصيل تقديرية، وقد يصل الطلب في عدة شحنات لكل منها رقم تتبع وفاتورة مستقلة.',
+      'shop.info.t5.t': 'الإلغاء', 'shop.info.t5.d': 'إذا تعذر علينا تنفيذ طلب نلغيه ونعيد المبلغ المدفوع كاملاً.',
+      'shop.info.t6.t': 'الإرجاع', 'shop.info.t6.d': 'يخضع الإرجاع لسياسة الإرجاع لدينا.',
+      'shop.info.t7.t': 'الدعم', 'shop.info.t7.d': 'يتولى فريق خدمة العملاء في جملة جميع الاستفسارات والشكاوى.',
+      'shop.info.t8.t': 'القانون المطبق', 'shop.info.t8.d': 'تخضع هذه الشروط لأنظمة المملكة العربية السعودية.',
+
+      'shop.info.vendor.intro': 'تنطبق هذه الاتفاقية على كل مورد يبيع عبر جملة، ويوافق عليها المورد عند تقديم طلب الانضمام.',
+      'shop.info.v1.t': 'العمولة', 'shop.info.v1.d': 'تتقاضى جملة عمولة من قيمة البضاعة في كل طلب تم توصيله، بالنسبة المتفق عليها بين المورد والمنصة. النسبة المعتادة {pct}٪، ويمكن لجملة تعديل نسبة المورد باتفاق الطرفين، وتظهر النسبة الحالية دائماً في بوابة الموردين.',
+      'shop.info.v2.t': 'المستحقات', 'shop.info.v2.d': 'تُحوَّل قيمة الطلب بعد خصم العمولة إلى الحساب البنكي المسجل للمورد (الآيبان) بعد توصيل الطلب، ضمن دورة الصرف التالية.',
+      'shop.info.v3.t': 'قبول الطلبات خلال {h} ساعة', 'shop.info.v3.d': 'يصل المورد إشعار بكل طلب جديد، وعليه قبوله أو رفضه مع ذكر السبب خلال {h} ساعة. يُرسل تذكير عند عدم الرد، وإذا لم يرد خلال {g} ساعات بعدها يُلغى الطلب تلقائياً ويُعاد المبلغ للمشتري.',
+      'shop.info.v4.t': 'لا تواصل مباشر مع المشترين', 'shop.info.v4.d': 'جملة هي جهة التواصل الوحيدة مع المشترين. يستلم المورد المنتجات ومدينة التوصيل فقط، ولا يجوز له التواصل مع المشترين مباشرة أو وضع بيانات تواصله في الشحنات.',
+      'shop.info.v5.t': 'المنتجات والعبوات', 'shop.info.v5.d': 'يصف المورد كل منتج بدقة، بما في ذلك عدد القطع في العبوة ومقاساتها، ويحدّث المخزون باستمرار. تُعرض المنتجات للبيع بعد اعتمادها من جملة.',
+      'shop.info.v6.t': 'الإرجاع', 'shop.info.v6.d': 'تُخصم قيمة المرتجعات التي تعتمدها جملة وفق سياسة الإرجاع من مستحقات المورد.',
+
+      'shop.help.title': 'المساعدة والتواصل', 'shop.help.intro': 'إجابات للأسئلة الشائعة وطريقة سريعة للتواصل مع فريق الدعم.',
+      'shop.help.faq': 'الأسئلة الشائعة',
+      'shop.help.q1': 'كيف يتم الطلب بالعبوة؟', 'shop.help.a1': 'كل منتج يباع بالعبوة. توضح صفحة المنتج عدد القطع في العبوة والمقاسات التي تحتويها (مثل «S-2, M-4, L-4, XL-2»). تختار أنت عدد العبوات فقط، ولكل منتج حد أدنى للطلب بالعبوات.',
+      'shop.help.q2': 'لماذا يتغير سعر القطعة؟', 'shop.help.a2': 'تنخفض الأسعار كلما زادت الكمية. يوضح جدول الأسعار في كل منتج سعر القطعة وسعر العبوة لكل كمية.',
+      'shop.help.q3': 'كم يستغرق التوصيل؟', 'shop.help.a3': 'يستغرق التوصيل العادي بضعة أيام عمل لجميع مناطق المملكة، ويتوفر أيضاً التوصيل السريع والاستلام من الرياض. قد تصل بعض الطلبات في أكثر من شحنة لكل منها رقم تتبع.',
+      'shop.help.q4': 'هل أحصل على فاتورة ضريبية؟', 'shop.help.a4': 'نعم. اختر «فاتورة ضريبية» عند إتمام الطلب وأدخل الرقم الضريبي والسجل التجاري لمنشأتك، ويمكنك تنزيل جميع فواتيرك من صفحة طلباتي.',
+      'shop.help.q5': 'كيف أرجع البضاعة؟', 'shop.help.a5': 'إذا وصلت البضاعة تالفة أو خاطئة أو ناقصة، افتح الطلب من صفحة طلباتي واختر «طلب إرجاع» خلال {n} أيام من الاستلام، وسيراجعه فريقنا ويتواصل معك.',
+      'shop.help.contact': 'تواصل مع الدعم', 'shop.help.whatsapp': 'تواصل عبر واتساب', 'shop.help.phone': 'الهاتف', 'shop.help.email': 'البريد الإلكتروني', 'shop.help.hours': 'ساعات العمل',
+      'shop.help.form': 'أرسل لنا رسالة', 'shop.help.formSub': 'نرد عادةً خلال يوم عمل واحد.',
+      'shop.help.name': 'الاسم', 'shop.help.contactField': 'الجوال أو البريد الإلكتروني', 'shop.help.subject': 'الموضوع', 'shop.help.message': 'الرسالة',
+      'shop.help.order': 'رقم الطلب', 'shop.help.send': 'إرسال الرسالة',
+      'shop.help.sent': 'شكراً لك — تم استلام طلبك رقم {id}.', 'shop.help.sentText': 'سيتواصل معك فريق الدعم قريباً. يرجى الاحتفاظ برقم الطلب للمراجعة.',
+      'shop.help.another': 'إرسال رسالة أخرى', 'shop.help.fab': 'مساعدة',
+      'shop.err.contact': 'أدخل رقم جوال أو بريداً إلكترونياً صحيحاً'
     }
   });
 
@@ -255,6 +344,9 @@
   /* ------------------------------------------------------------------ */
   function m(n) { return esc(UI.money(n)); }
   function num(n) { return UI.num(n, 0); }
+  /** "1 pack" / "3 packs" */
+  function pk(n) { return n === 1 ? t('shop.pack1') : t('packsN', { n: num(n) }); }
+  function minTxt(n) { return n === 1 ? t('shop.minPack1') : t('minPacks', { n: num(n) }); }
   /** t() with HTML placeholders: the template is escaped, the given vars are inserted raw */
   function th(key, vars) {
     var marks = {}, v2 = {}, i = 0;
@@ -279,7 +371,9 @@
   function find(list, fn) { for (var i = 0; i < list.length; i++) if (fn(list[i])) return list[i]; return null; }
   function uid(p) { return p + '_' + Math.random().toString(36).slice(2, 9); }
   function activeDelivery() { return DB.settings.delivery.filter(function (d) { return d.active; }); }
-  function activePayments() { return DB.settings.payments.filter(function (p) { return p.active; }); }
+  /** methods shown at checkout (incl. "coming soon" ones) and the ones that can actually be chosen */
+  function shownPayments() { return DB.settings.payments.filter(function (p) { return p.active; }); }
+  function activePayments() { return DB.settings.payments.filter(function (p) { return p.active && !p.soon; }); }
   function crumbs(items) {
     return '<nav class="crumbs" aria-label="Breadcrumb">' + items.map(function (it, i) {
       return (i ? UI.icon('chevronRight', 'ico-sm') : '') + (it[1] ? '<a href="' + it[1] + '">' + esc(it[0]) + '</a>' : '<span aria-current="page">' + esc(it[0]) + '</span>');
@@ -294,13 +388,19 @@
     var extra = p.colors.length - max;
     return '<span class="dots" aria-hidden="true">' + p.colors.slice(0, max).map(function (c) { return '<i style="background:' + esc(c.hex) + '"></i>'; }).join('') + (extra > 0 ? '<em>+' + extra + '</em>' : '') + '</span>';
   }
-  function tierLabel(tr) { return tr.max ? t('shop.pd.tierRange', { a: num(tr.min), b: num(tr.max) }) : t('shop.pd.tierPlus', { a: num(tr.min) }); }
+  /** tier ranges in packs (tiers are stored in pieces, always multiples of the pack size) */
+  function tierPacks(p, tr) { var pq = Catalog.packQty(p); return { a: Math.ceil(tr.min / pq), b: tr.max ? Math.floor(tr.max / pq) : 0 }; }
+  function tierLabel(p, tr) { var k = tierPacks(p, tr); return k.b && k.b > k.a ? t('shop.pd.tierRange', { a: num(k.a), b: num(k.b) }) : k.b ? t('packsN', { n: num(k.a) }) : t('shop.pd.tierPlus', { a: num(k.a) }); }
+  function tierPcsLabel(p, tr) { var k = tierPacks(p, tr), pq = Catalog.packQty(p); return k.b ? t('shop.pd.tierPcs', { a: num(k.a * pq), b: num(k.b * pq) }) : t('shop.pd.tierPcsPlus', { a: num(k.a * pq) }); }
+  /** packs still needed to reach the next tier (or 0) */
+  function packsToNext(p, nt, pieces) { return nt ? Math.ceil((nt.min - pieces) / Catalog.packQty(p)) : 0; }
   function nextTier(p, qty) {
     var tiers = Pricing.tiers(p);
     for (var i = 0; i < tiers.length; i++) if (tiers[i].min > qty && qty >= tiers[0].min) return tiers[i];
     return null;
   }
-  function cartQtyFor(productId) { return Cart.lines().reduce(function (a, l) { return a + (l.productId === productId ? l.qty : 0); }, 0); }
+  /** "Pack of 12 · S-2, M-3" — the sizes part is free text from the seller, kept left-to-right */
+  function packHtml(x) { var k = x && x.pack; if (!k) return ''; return esc(t('packOf', { n: num(k.qty) })) + (k.sizes ? ' · <span class="ltr">' + esc(k.sizes) + '</span>' : ''); }
 
   /** product card (catalog grid) */
   function card(p) {
@@ -310,10 +410,12 @@
     else if (st === 'low') flags += '<span class="badge badge-warn">' + esc(t('stock.low')) + '</span>';
     return '<a class="pcard' + (st === 'out' ? ' is-out' : '') + '" href="#/product/' + encodeURIComponent(p.id) + '">' +
       '<div class="pcard-img">' + Art.product(p) + (flags ? '<div class="pcard-flags">' + flags + '</div>' : '') + '</div>' +
-      '<div class="pcard-body"><div class="pcard-top">' + UI.sourceBadge(p, true) + swatchDots(p, 4) + '</div>' +
+      '<div class="pcard-body">' +
       '<h3 class="pcard-name">' + esc(L(p.name)) + '</h3>' +
-      '<div class="pcard-price">' + th('shop.fromPrice', { price: '<strong>' + m(Pricing.from(p)) + '</strong>' }) + '</div>' +
-      '<div class="pcard-moq">' + esc(t('moqN', { n: num(p.moq) })) + '</div></div></a>';
+      '<div class="pcard-pack">' + packHtml(p) + '</div>' +
+      '<div class="pcard-price">' + th('shop.fromPrice', { price: '<strong>' + m(Pricing.from(p)) + '</strong>' }) +
+        '<span class="d-block xs">' + esc(t('shop.perPack', { price: UI.money(Pricing.round(Pricing.from(p) * Catalog.packQty(p))) })) + '</span></div>' +
+      '<div class="pcard-moq row between"><span>' + esc(minTxt(Catalog.minPacks(p))) + '</span>' + swatchDots(p, 4) + '</div></div></a>';
   }
   function grid(list) { return '<div class="pgrid">' + list.map(card).join('') + '</div>'; }
   function secHead(title, sub, href) {
@@ -339,10 +441,10 @@
       var tiers = Pricing.tiers(ex);
       exCard = '<a class="hero-card" href="#/product/' + encodeURIComponent(ex.id) + '">' +
         '<div class="hero-card-head"><span class="eyebrow">' + esc(t('shop.hero.card')) + '</span></div>' +
-        '<div class="row"><span class="thumb thumb-lg">' + Art.product(ex) + '</span><div class="grow"><div class="strong">' + esc(L(ex.name)) + '</div><div class="small muted">' + esc(t('moqN', { n: num(ex.moq) })) + '</div></div></div>' +
+        '<div class="row"><span class="thumb thumb-lg">' + Art.product(ex) + '</span><div class="grow"><div class="strong">' + esc(L(ex.name)) + '</div><div class="small muted">' + packHtml(ex) + '</div><div class="xs muted">' + esc(minTxt(Catalog.minPacks(ex))) + '</div></div></div>' +
         '<ol class="tier-list">' + tiers.map(function (tr, i) {
           var save = i && tiers[0].unit ? Math.round((1 - tr.unit / tiers[0].unit) * 100) : 0;
-          return '<li class="' + (i === tiers.length - 1 ? 'best' : '') + '"><span>' + esc(tierLabel(tr)) + '</span><span class="num strong">' + m(tr.unit) + '</span><span class="save">' + (save ? esc(t('shop.pd.save', { n: save })) : '') + '</span></li>';
+          return '<li class="' + (i === tiers.length - 1 ? 'best' : '') + '"><span>' + esc(tierLabel(ex, tr)) + ' <span class="xs muted d-block">' + esc(tierPcsLabel(ex, tr)) + '</span></span><span class="num strong">' + m(tr.unit) + '</span><span class="save">' + (save ? esc(t('shop.pd.save', { n: save })) : '') + '</span></li>';
         }).join('') + '</ol><p class="xs muted">' + esc(t('shop.hero.cardNote')) + ' ' + esc(t('exVat')) + '</p></a>';
     }
 
@@ -389,7 +491,6 @@
 
   function matches(p, st, ignoreCat) {
     if (!ignoreCat && st.cat && p.cat !== st.cat) return false;
-    if (st.src && Catalog.sellerType(p) !== st.src) return false;
     if (st.sale && !Catalog.discountPct(p)) return false;
     if (st.stock && Catalog.stockState(p) === 'out') return false;
     if (st.qn) {
@@ -414,7 +515,6 @@
   function shop(el, args, query) {
     var st = {
       cat: Catalog.cat(query.cat) ? query.cat : '', q: (query.q || '').trim(),
-      src: query.src === 'platform' || query.src === 'vendor' ? query.src : '',
       sort: SORTS.indexOf(query.sort) > -1 ? query.sort : 'featured',
       sale: query.sale === '1' ? '1' : '', stock: query.stock === '1' ? '1' : ''
     };
@@ -428,7 +528,6 @@
         '<div class="filters-body">' +
         '<fieldset class="fgroup"><legend>' + esc(t('shop.f.category')) + '</legend>' + radio('cat', '', t('shop.f.allCats'), 1) +
           DB.categories.map(function (c) { return radio('cat', c.id, L(c), 1); }).join('') + '</fieldset>' +
-        '<fieldset class="fgroup"><legend>' + esc(t('shop.f.source')) + '</legend>' + radio('src', '', t('shop.f.anySource')) + radio('src', 'platform', t('src.platform')) + radio('src', 'vendor', t('src.vendor')) + '</fieldset>' +
         '<fieldset class="fgroup"><legend>' + esc(t('shop.f.availability')) + '</legend>' +
           '<label class="fopt"><input type="checkbox" name="sale"' + (st.sale ? ' checked' : '') + '><span class="grow">' + esc(t('shop.f.sale')) + '</span></label>' +
           '<label class="fopt"><input type="checkbox" name="stock"' + (st.stock ? ' checked' : '') + '><span class="grow">' + esc(t('shop.f.stock')) + '</span></label></fieldset>' +
@@ -467,7 +566,6 @@
       var chips = [];
       if (st.q) chips.push(['q', '“' + st.q + '”']);
       if (cat) chips.push(['cat', L(cat)]);
-      if (st.src) chips.push(['src', t('src.' + st.src)]);
       if (st.sale) chips.push(['sale', t('shop.f.sale')]);
       if (st.stock) chips.push(['stock', t('shop.f.stock')]);
       el.querySelector('[data-chips]').innerHTML = chips.map(function (c) {
@@ -478,7 +576,7 @@
       gridEl.innerHTML = list.length ? grid(list) :
         '<div class="card">' + UI.empty(t('shop.empty.title'), t('shop.empty.text'), 'search').replace('</div>', (chips.length ? '<button type="button" class="btn mt-2" data-clear>' + esc(t('shop.clear')) + '</button>' : '') + '</div>') + '</div>';
       if (pushUrl) {
-        var hash = Router.url('shop', { cat: st.cat, q: st.q, src: st.src, sort: st.sort === 'featured' ? '' : st.sort, sale: st.sale, stock: st.stock });
+        var hash = Router.url('shop', { cat: st.cat, q: st.q, sort: st.sort === 'featured' ? '' : st.sort, sale: st.sale, stock: st.stock });
         try { history.replaceState(null, '', hash); } catch (e) { /* file:// in some browsers */ }
       }
     }
@@ -487,7 +585,7 @@
     el.addEventListener('change', function (e) {
       var tg = e.target;
       if (tg.matches('[data-sort]')) st.sort = tg.value;
-      else if (tg.name === 'cat' || tg.name === 'src') st[tg.name] = tg.value;
+      else if (tg.name === 'cat') st[tg.name] = tg.value;
       else if (tg.name === 'sale' || tg.name === 'stock') st[tg.name] = tg.checked ? '1' : '';
       else return;
       apply(true);
@@ -495,7 +593,7 @@
     el.addEventListener('click', function (e) {
       var u = e.target.closest('[data-unset]'), clr = e.target.closest('[data-clear]');
       if (u || clr) {
-        if (clr) { st.cat = st.q = st.src = st.sale = st.stock = ''; }
+        if (clr) { st.cat = st.q = st.sale = st.stock = ''; }
         else st[u.getAttribute('data-unset')] = '';
         if (clr || (u && u.getAttribute('data-unset') === 'q')) { var hi = document.querySelector('.store-head input[name=q]'); if (hi) hi.value = ''; }
         el.querySelector('[data-filters]').innerHTML = filtersHtml();
@@ -511,7 +609,8 @@
   /* ------------------------------------------------------------------ */
   /* product                                                             */
   /* ------------------------------------------------------------------ */
-  var PD = { id: null, color: null, q: {} };
+  /* the buyer only chooses a number of packs; PD keeps it while re-rendering the same product */
+  var PD = { id: null, packs: 0 };
 
   function notFound(el, title, text) {
     setTitle(title);
@@ -521,66 +620,69 @@
   function product(el, args) {
     var p = Catalog.byId(args[0]);
     if (!p || !Catalog.isLive(p)) return notFound(el, t('shop.pd.notFound'), t('shop.pd.notFoundText'));
-    if (PD.id !== p.id) PD = { id: p.id, color: p.colors[0].id, q: {} };
     setTitle(L(p.name));
-    var cat = Catalog.cat(p.cat), type = Catalog.sellerType(p), out = Catalog.stockState(p) === 'out';
+    var cat = Catalog.cat(p.cat), out = Catalog.stockState(p) === 'out';
     var tiers = Pricing.tiers(p), pct = Catalog.discountPct(p);
+    var pq = Catalog.packQty(p), minP = Catalog.minPacks(p), stockP = Catalog.stockPacks(p);
     var std = find(activeDelivery(), function (d) { return d.id === 'standard'; }) || activeDelivery()[0];
     var related = Catalog.visible().filter(function (x) { return x.cat === p.cat && x.id !== p.id; }).slice(0, 4);
 
-    function colorObj(id) { return find(p.colors, function (c) { return c.id === id; }) || p.colors[0]; }
-    function pieces() { var n = 0; Object.keys(PD.q).forEach(function (c) { Object.keys(PD.q[c]).forEach(function (s) { n += PD.q[c][s]; }); }); return n; }
-    function colorPieces(cid) { var n = 0, o = PD.q[cid] || {}; Object.keys(o).forEach(function (s) { n += o[s]; }); return n; }
+    function inCart() { return out ? 0 : Cart.packsOf(p.id); }
+    /** most packs that can still be added, and a sensible starting value */
+    function maxAdd() { return Math.max(0, stockP - inCart()); }
+    function startPacks() { var c = inCart(); return Math.min(maxAdd(), c >= minP ? 1 : minP - c); }
+    if (PD.id !== p.id) PD = { id: p.id, packs: startPacks() };
+    PD.packs = Math.min(PD.packs, maxAdd());
 
     var orderBox = out
       ? '<div class="notice warn">' + UI.icon('alert') + '<div><strong>' + esc(t('shop.pd.outTitle')) + '</strong><div>' + esc(t('shop.pd.outText')) + '</div></div></div>'
       : '<div class="order-box card" id="order">' +
-          '<div class="ob-head"><h2>' + esc(t('shop.pd.order')) + '</h2><span class="small muted">' + esc(t('moqN', { n: num(p.moq) })) + '</span></div>' +
-          '<div class="ob-sec"><div class="ob-label"><span class="ob-n">1</span>' + esc(t('shop.pd.step1')) + '</div>' +
-            '<div class="swatches" role="group" aria-label="' + esc(t('color')) + '">' + p.colors.map(function (c) {
-              return '<button type="button" class="sw" data-color="' + esc(c.id) + '" aria-pressed="' + (c.id === PD.color) + '"><i style="background:' + esc(c.hex) + '"></i><span>' + esc(L(c)) + '</span><b class="sw-n num" data-swn="' + esc(c.id) + '"></b></button>';
-            }).join('') + '</div>' +
-            (p.colors.length > 1 ? '<p class="xs muted mt-1">' + esc(t('shop.pd.multiColor')) + '</p>' : '') + '</div>' +
-          '<div class="ob-sec"><div class="ob-label"><span class="ob-n">2</span><span data-step2></span></div><div class="matrix" data-matrix></div></div>' +
-          '<div class="ob-sel" data-sel></div>' +
+          '<div class="ob-head"><h2>' + esc(t('shop.pd.order')) + '</h2><span class="small muted">' + esc(minTxt(minP)) + '</span></div>' +
+          '<div class="ob-sec ob-qty"><label class="ob-label" for="pd_packs">' + esc(t('shop.pd.howMany')) + '</label>' +
+            '<div class="row row-wrap" style="gap:14px">' + stepper('id="pd_packs" data-packs max="' + maxAdd() + '"', PD.packs, t('shop.pd.howMany')) +
+            '<span class="small muted" data-calc></span></div></div>' +
           '<div class="ob-sum" data-sum></div>' +
         '</div>';
+
+    var tierRows = tiers.map(function (tr, i) {
+      var save = i && tiers[0].unit ? Math.round((1 - tr.unit / tiers[0].unit) * 100) : 0;
+      return '<tr data-tier="' + tr.min + '"><td><span class="strong">' + esc(tierLabel(p, tr)) + '</span><span class="xs muted d-block">' + esc(tierPcsLabel(p, tr)) + '</span></td>' +
+        '<td class="num strong">' + m(tr.unit) + '</td><td class="num">' + m(Pricing.round(tr.unit * pq)) + '</td>' +
+        '<td class="end">' + (save ? '<span class="badge badge-ok">' + esc(t('shop.pd.save', { n: save })) + '</span>' : '') + '</td></tr>';
+    }).join('');
 
     el.innerHTML = '<div class="wrap pd">' +
       crumbs([[t('home'), '#/'], [t('shop'), '#/shop'], [cat ? L(cat) : '', cat ? '#/shop?cat=' + encodeURIComponent(cat.id) : null], [L(p.name), null]]) +
       '<div class="pd-layout">' +
-        '<div class="pd-gallery"><div class="pd-img" data-img>' + Art.product(p, colorObj(PD.color).hex) + '</div>' +
-          (pct ? '<span class="badge badge-gold pd-flag">' + esc(t('shop.off', { n: pct })) + '</span>' : '') +
-          '<div class="pd-thumbs">' + p.colors.map(function (c) {
-            return '<button type="button" class="pd-thumb" data-color="' + esc(c.id) + '" aria-pressed="' + (c.id === PD.color) + '" aria-label="' + esc(L(c)) + '"' + (out ? ' disabled' : '') + '>' + Art.product(p, c.hex) + '</button>';
-          }).join('') + '</div></div>' +
+        '<div class="pd-gallery"><div class="pd-img">' + Art.product(p) + '</div>' +
+          (pct ? '<span class="badge badge-gold pd-flag">' + esc(t('shop.off', { n: pct })) + '</span>' : '') + '</div>' +
         '<div class="pd-info">' +
-          '<div class="row row-wrap pd-meta">' + UI.sourceBadge(p) + (cat ? '<span class="badge">' + esc(L(cat)) + '</span>' : '') + UI.stockBadge(p) + '</div>' +
+          '<div class="row row-wrap pd-meta">' + (cat ? '<span class="badge">' + esc(L(cat)) + '</span>' : '') + UI.stockBadge(p) + '</div>' +
           '<h1 class="pd-title">' + esc(L(p.name)) + '</h1>' +
-          '<div class="small muted pd-sku"><span>' + esc(t('sku')) + ' <span class="ltr">' + esc(p.sku) + '</span></span><span>·</span><span>' + esc(t('moqN', { n: num(p.moq) })) + '</span></div>' +
+          '<div class="small muted pd-sku"><span>' + esc(t('sku')) + ' <span class="ltr">' + esc(p.sku) + '</span></span><span>·</span><span>' + esc(minTxt(minP)) + '</span></div>' +
           '<div class="pd-price"><span class="pd-price-v num" data-price></span><span class="muted small">' + esc(t('perPiece')) + ' · ' + esc(t('exVat')) + '</span>' +
             (pct ? '<s class="muted small num" data-list></s>' : '') + '</div>' +
-          '<div class="src-box src-box-' + type + '">' + UI.icon(type === 'platform' ? 'shield' : 'store', 'ico-lg') + '<div><strong>' + esc(t('src.' + type)) + '</strong><p>' + esc(t('src.' + type + '.desc')) + '</p></div></div>' +
+          '<div class="small pd-packprice"><strong class="num" data-packprice></strong> <span class="muted">' + esc(t('perPack')) + ' (' + esc(t('shop.pd.pcs', { n: num(pq) })) + ')</span></div>' +
+          '<div class="pack-box">' + UI.icon('box', 'ico-lg') + '<div><strong>' + packHtml(p) + '</strong><p>' + th('shop.pd.packText', { n: num(pq), sizes: '<span class="ltr">' + esc(p.pack && p.pack.sizes || '') + '</span>' }) + '</p></div></div>' +
           '<div class="tiers"><div class="row between"><h3>' + esc(t('shop.pd.tiers')) + '</h3><span class="xs muted">' + esc(t('exVat')) + '</span></div>' +
-            '<table class="tier-table"><tbody>' + tiers.map(function (tr, i) {
-              var save = i && tiers[0].unit ? Math.round((1 - tr.unit / tiers[0].unit) * 100) : 0;
-              return '<tr data-tier="' + tr.min + '"><td>' + esc(tierLabel(tr)) + '</td><td class="num strong">' + m(tr.unit) + '</td><td class="end">' + (save ? '<span class="badge badge-ok">' + esc(t('shop.pd.save', { n: save })) + '</span>' : '') + '</td></tr>';
-            }).join('') + '</tbody></table><p class="xs muted">' + esc(t('shop.pd.tierNote')) + '</p></div>' +
+            '<div class="table-scroll"><table class="tier-table"><thead><tr><th>' + esc(t('shop.pd.thQty')) + '</th><th>' + esc(t('shop.pd.thPiece')) + '</th><th>' + esc(t('shop.pd.thPack')) + '</th><th></th></tr></thead><tbody>' + tierRows + '</tbody></table></div>' +
+            '<p class="xs muted">' + esc(t('shop.pd.tierNote')) + '</p></div>' +
           orderBox +
         '</div>' +
       '</div>' +
       '<div class="pd-more">' +
         '<section class="card card-pad"><h3>' + esc(t('shop.pd.details')) + '</h3><dl class="specs">' +
           '<div><dt>' + esc(t('shop.pd.fabric')) + '</dt><dd>' + esc(L(p.fabric)) + '</dd></div>' +
-          '<div><dt>' + esc(t('shop.pd.sizes')) + '</dt><dd>' + esc(p.sizes.join(' · ')) + '</dd></div>' +
-          '<div><dt>' + esc(t('shop.pd.colors')) + '</dt><dd>' + esc(p.colors.map(L).join(listSep())) + '</dd></div>' +
-          '<div><dt>' + esc(t('moq')) + '</dt><dd>' + esc(t('shop.pd.pcs', { n: num(p.moq) })) + '</dd></div>' +
-          '<div><dt>' + esc(t('shop.pd.available')) + '</dt><dd>' + esc(t('shop.pd.pcs', { n: num(Math.max(p.stock, 0)) })) + '</dd></div>' +
+          '<div><dt>' + esc(t('pcsPerPack')) + '</dt><dd class="num">' + num(pq) + '</dd></div>' +
+          '<div><dt>' + esc(t('packSizes')) + '</dt><dd class="ltr">' + esc(p.pack && p.pack.sizes || '—') + '</dd></div>' +
+          '<div><dt>' + esc(t('shop.pd.colors')) + '</dt><dd>' + esc((p.colors || []).map(L).join(listSep())) + '</dd></div>' +
+          '<div><dt>' + esc(t('moq')) + '</dt><dd>' + esc(t('shop.pd.packsPcs', { packs: pk(minP), pcs: num(minP * pq) })) + '</dd></div>' +
+          '<div><dt>' + esc(t('shop.pd.available')) + '</dt><dd>' + esc(t('packsN', { n: num(stockP) })) + '</dd></div>' +
           '<div><dt>' + esc(t('sku')) + '</dt><dd class="ltr">' + esc(p.sku) + '</dd></div></dl></section>' +
         '<section class="card card-pad"><h3>' + esc(t('shop.pd.desc')) + '</h3><p class="prose">' + esc(L(p.desc)) + '</p></section>' +
         '<section class="card card-pad"><h3>' + esc(t('shop.pd.delivery')) + '</h3>' +
           '<ul class="ticks"><li>' + UI.icon('truck', 'ico-sm') + '<span>' + esc(t('shop.pd.deliveryText', { eta: std ? L(std.eta) : '', amount: UI.money(std ? std.freeOver : 0, { dec: 0 }) })) + '</span></li>' +
-          '<li>' + UI.icon('refresh', 'ico-sm') + '<span>' + esc(L(DB.settings.invoice.terms)) + '</span></li>' +
+          '<li>' + UI.icon('refresh', 'ico-sm') + '<span>' + esc(t('shop.pd.returnText', { n: num(DB.settings.returnDays || 7) })) + '</span></li>' +
           '<li>' + UI.icon('receipt', 'ico-sm') + '<span>' + esc(t('shop.trust.1.d')) + '</span></li></ul>' +
           '<div class="row row-wrap mt-2"><a class="link-arrow" href="#/info/delivery">' + esc(t('shop.pd.moreDelivery')) + UI.icon('arrowRight', 'ico-sm') + '</a><a class="link-arrow" href="#/info/returns">' + esc(t('shop.pd.moreReturns')) + UI.icon('arrowRight', 'ico-sm') + '</a></div></section>' +
       '</div>' +
@@ -590,99 +692,74 @@
 
     if (!out) document.body.classList.add('shop-has-sticky');
 
-    var imgEl = el.querySelector('[data-img]');
-
-    function drawMatrix() {
-      if (out) return;
-      var c = colorObj(PD.color), q = PD.q[c.id] || {};
-      el.querySelector('[data-step2]').textContent = t('shop.pd.step2', { color: L(c) });
-      el.querySelector('[data-matrix]').innerHTML = p.sizes.map(function (s) {
-        return '<div class="mrow"><span class="mrow-size">' + esc(s) + '</span>' + stepper('data-size="' + esc(s) + '"', q[s], t('shop.qtyFor', { size: s })) + '<span class="mrow-sub num small muted" data-sub="' + esc(s) + '"></span></div>';
-      }).join('');
-    }
-    function setColor(id) {
-      PD.color = id;
-      imgEl.innerHTML = Art.product(p, colorObj(id).hex);
-      el.querySelectorAll('[data-color]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-color') === id)); });
-      drawMatrix(); update();
-    }
     function update() {
-      var n = pieces(), inCart = out ? 0 : cartQtyFor(p.id), combined = n + inCart;
+      var n = PD.packs, c = inCart(), combined = (n + c) * pq, pieces = n * pq;
       var pr = Pricing.unit(p, Math.max(combined, p.moq));
       var base = tiers.length ? tiers[0].unit : pr.unit;
       el.querySelector('[data-price]').textContent = UI.money(pr.unit);
+      el.querySelector('[data-packprice]').textContent = UI.money(Pricing.round(pr.unit * pq));
       var lst = el.querySelector('[data-list]'); if (lst) lst.textContent = UI.money(pr.list);
-      el.querySelectorAll('[data-tier]').forEach(function (r) { r.classList.toggle('on', +r.getAttribute('data-tier') === pr.tierMin && (combined > 0 || out)); });
+      el.querySelectorAll('[data-tier]').forEach(function (r) { r.classList.toggle('on', +r.getAttribute('data-tier') === pr.tierMin); });
       if (out) return;
-      // per-size row subtotals
-      var q = PD.q[PD.color] || {};
-      el.querySelectorAll('[data-sub]').forEach(function (s) { var v = q[s.getAttribute('data-sub')] || 0; s.textContent = v ? UI.money(v * pr.unit) : ''; });
-      p.colors.forEach(function (c) { var b = el.querySelector('[data-swn="' + c.id + '"]'); if (b) b.textContent = colorPieces(c.id) ? num(colorPieces(c.id)) : ''; });
-      // selection list
-      var sel = p.colors.filter(function (c) { return colorPieces(c.id) > 0; });
-      el.querySelector('[data-sel]').innerHTML = sel.length ? '<div class="ob-label">' + esc(t('shop.pd.selection')) + '</div><ul class="sel-list">' + sel.map(function (c) {
-        var o = PD.q[c.id], parts = p.sizes.filter(function (s) { return o[s]; }).map(function (s) { return '<span class="ltr">' + esc(s) + ' × ' + num(o[s]) + '</span>'; }).join(' ');
-        return '<li><i class="dot" style="background:' + esc(c.hex) + '"></i><span class="grow"><strong>' + esc(L(c)) + '</strong> <span class="small muted">' + parts + '</span></span><span class="num small">' + esc(t('shop.pd.pcs', { n: num(colorPieces(c.id)) })) + '</span><button type="button" class="btn btn-ghost btn-icon btn-sm" data-clear-color="' + esc(c.id) + '" aria-label="' + esc(t('shop.pd.clearColor', { color: L(c) })) + '">' + UI.icon('x', 'ico-sm') + '</button></li>';
-      }).join('') + '</ul>' : '';
-      // summary + validation
+      el.querySelector('[data-calc]').innerHTML = n ? '<span class="ltr-num">' + esc(t('shop.pd.calc', { packs: num(n), per: num(pq), pcs: num(pieces) })) + '</span>' : '';
       var msgs = [], ok = n > 0;
-      if (inCart) msgs.push('<div class="notice">' + UI.icon('cart') + '<span>' + esc(t('shop.pd.inCart', { n: num(inCart) })) + '</span></div>');
-      if (n > 0 && combined < p.moq) { ok = false; msgs.push('<div class="notice warn">' + UI.icon('alert') + '<span>' + esc(t('shop.pd.belowMoq', { moq: num(p.moq), n: num(p.moq - combined) })) + '</span></div>'); }
-      if (combined > p.stock) { ok = false; msgs.push('<div class="notice danger">' + UI.icon('alert') + '<span>' + esc(t('shop.pd.overStock', { n: num(p.stock) })) + '</span></div>'); }
-      var nt = combined >= p.moq ? nextTier(p, combined) : null;
-      if (n > 0 && combined >= p.moq && combined <= p.stock) {
-        if (nt) msgs.push('<div class="nudge">' + UI.icon('tag', 'ico-sm') + '<span>' + th('shop.pd.nudge', { n: '<strong>' + num(nt.min - combined) + '</strong>', price: '<strong>' + m(nt.unit) + '</strong>' }) + '</span></div>');
-        else if (tiers.length > 1) msgs.push('<div class="nudge ok">' + UI.icon('check', 'ico-sm') + '<span>' + esc(t('shop.pd.bestTier')) + '</span></div>');
+      if (c) msgs.push('<div class="notice">' + UI.icon('cart') + '<span>' + esc(t('shop.pd.inCart', { n: pk(c) })) + '</span></div>');
+      if (!maxAdd()) { ok = false; msgs.push('<div class="notice warn">' + UI.icon('alert') + '<span>' + esc(t('shop.pd.allInCart')) + '</span></div>'); }
+      else if (n + c < minP) { ok = false; msgs.push('<div class="notice warn">' + UI.icon('alert') + '<span>' + esc(t('shop.pd.belowMoq', { moq: num(minP), n: pk(minP - n - c) })) + '</span></div>'); }
+      if (n > maxAdd()) { ok = false; msgs.push('<div class="notice danger">' + UI.icon('alert') + '<span>' + esc(t('shop.pd.overStock', { n: num(stockP) })) + '</span></div>'); }
+      if (ok) {
+        var nt = nextTier(p, combined);
+        if (nt && packsToNext(p, nt, combined) <= maxAdd() - n) msgs.push('<div class="nudge">' + UI.icon('tag', 'ico-sm') + '<span>' + th('shop.pd.nudge', { n: '<strong>' + esc(pk(packsToNext(p, nt, combined))) + '</strong>', price: '<strong>' + m(nt.unit) + '</strong>' }) + '</span></div>');
+        else if (!nt && tiers.length > 1) msgs.push('<div class="nudge ok">' + UI.icon('check', 'ico-sm') + '<span>' + esc(t('shop.pd.bestTier')) + '</span></div>');
       }
-      var lineTotal = Pricing.round(n * pr.unit), savings = Pricing.round((base - pr.unit) * n);
+      var lineTotal = Pricing.round(pieces * pr.unit), savings = Pricing.round((base - pr.unit) * pieces);
       el.querySelector('[data-sum]').innerHTML =
         (n ? '<dl class="sum-rows">' +
-          '<div><dt>' + esc(t('shop.pd.totalPcs')) + '</dt><dd class="num">' + num(n) + '</dd></div>' +
-          '<div><dt>' + esc(t('unitPrice')) + '</dt><dd class="num">' + m(pr.unit) + '</dd></div>' +
+          '<div><dt>' + esc(t('packs')) + '</dt><dd class="num">' + num(n) + ' × ' + esc(t('shop.pd.pcs', { n: num(pq) })) + '</dd></div>' +
+          '<div><dt>' + esc(t('shop.pd.totalPcs')) + '</dt><dd class="num">' + num(pieces) + '</dd></div>' +
+          '<div><dt>' + esc(t('unitPrice')) + '</dt><dd class="num">' + m(pr.unit) + ' <span class="xs muted">' + esc(t('perPiece')) + '</span></dd></div>' +
+          '<div><dt>' + esc(t('shop.pd.thPack')) + '</dt><dd class="num">' + m(Pricing.round(pr.unit * pq)) + '</dd></div>' +
           (savings > 0 ? '<div class="save-row"><dt>' + esc(t('shop.pd.savings')) + '</dt><dd class="num">−' + m(savings) + '</dd></div>' : '') +
-          '<div class="tot"><dt>' + esc(t('shop.pd.lineTotal')) + '</dt><dd class="num">' + m(lineTotal) + '</dd></div></dl>'
-          : '<p class="small muted">' + esc(t('shop.pd.startHint')) + '</p>') +
+          '<div class="tot"><dt>' + esc(t('shop.pd.lineTotal')) + '</dt><dd class="num">' + m(lineTotal) + '</dd></div></dl>' : '') +
         msgs.join('') +
         '<div class="ob-actions"><button type="button" class="btn btn-primary btn-lg grow" data-add' + (ok ? '' : ' disabled') + '>' + UI.icon('cart', 'ico-sm') + esc(t('shop.pd.add')) + '</button>' +
-        (inCart ? '<a class="btn btn-lg" href="#/cart">' + esc(t('shop.pd.goCart')) + '</a>' : '') + '</div>';
-      var stb = el.querySelector('[data-sticky]');
+        (c ? '<a class="btn btn-lg" href="#/cart">' + esc(t('shop.pd.goCart')) + '</a>' : '') + '</div>';
+      var stb = document.querySelector('body > [data-sticky]') || el.querySelector('[data-sticky]');
       if (stb) {
         stb.querySelector('[data-st-total]').textContent = n ? UI.money(lineTotal) : t('shop.pd.order');
-        stb.querySelector('[data-st-pcs]').textContent = n ? t('shop.pd.pcs', { n: num(n) }) + ' · ' + t('perPiece') + ' ' + UI.money(pr.unit) : t('moqN', { n: num(p.moq) });
-        var sb = stb.querySelector('[data-add]'); sb.disabled = !ok;
+        stb.querySelector('[data-st-pcs]').textContent = n ? t('shop.pd.packsPcs', { packs: pk(n), pcs: num(pieces) }) + ' · ' + UI.money(pr.unit) + ' ' + t('perPiece') : minTxt(minP);
+        stb.querySelector('[data-add]').disabled = !ok;
       }
     }
-    function setQty(size, v) {
-      v = Math.max(0, Math.min(parseInt(v, 10) || 0, 999999));
-      var o = PD.q[PD.color] = PD.q[PD.color] || {};
-      if (v) o[size] = v; else delete o[size];
-      if (!Object.keys(o).length) delete PD.q[PD.color];
+    function setPacks(v, fromInput) {
+      v = Math.max(0, Math.min(parseInt(v, 10) || 0, maxAdd()));
+      PD.packs = v;
+      var inp = el.querySelector('[data-packs]');
+      if (inp && !fromInput) inp.value = v || '';
       update();
     }
     function addToCart() {
-      var n = pieces(); if (!n) return;
-      var combined = n + cartQtyFor(p.id);
-      if (combined < p.moq || combined > p.stock) { update(); return; }
-      Object.keys(PD.q).forEach(function (cid) { Object.keys(PD.q[cid]).forEach(function (s) { Cart.add(p.id, cid, s, PD.q[cid][s]); }); });
-      PD.q = {};
-      drawMatrix(); update();
-      UI.toast(t('shop.pd.added', { n: num(n) }));
+      var n = PD.packs, c = inCart();
+      if (!n || n + c < minP || n > maxAdd()) { update(); return; }
+      Cart.add(p.id, n);
+      UI.toast(t('shop.pd.added', { n: pk(n) }));
+      var inp = el.querySelector('[data-packs]'); if (inp) inp.max = maxAdd();
+      setPacks(Math.min(1, maxAdd()));
     }
 
     el.addEventListener('click', function (e) {
-      var c = e.target.closest('[data-color]'); if (c && !out) { setColor(c.getAttribute('data-color')); return; }
       var st = e.target.closest('[data-step]');
-      if (st) { var inp = st.parentNode.querySelector('input'); var v = Math.max(0, (parseInt(inp.value, 10) || 0) + (+st.getAttribute('data-step'))); inp.value = v || ''; setQty(inp.getAttribute('data-size'), v); return; }
-      var cc = e.target.closest('[data-clear-color]'); if (cc) { delete PD.q[cc.getAttribute('data-clear-color')]; drawMatrix(); update(); return; }
+      if (st) { var inp = st.parentNode.querySelector('input'); setPacks((parseInt(inp.value, 10) || 0) + (+st.getAttribute('data-step'))); return; }
       if (e.target.closest('[data-add]')) addToCart();
     });
-    el.addEventListener('input', function (e) { if (e.target.matches('[data-size]')) setQty(e.target.getAttribute('data-size'), e.target.value); });
-    el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-size]')) { e.preventDefault(); addToCart(); } });
-    // sticky bar targets the in-page add button (outside #view)
+    el.addEventListener('input', function (e) { if (e.target.matches('[data-packs]')) setPacks(e.target.value, true); });
+    el.addEventListener('change', function (e) { if (e.target.matches('[data-packs]')) setPacks(e.target.value); });
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-packs]')) { e.preventDefault(); setPacks(e.target.value); addToCart(); } });
+    // sticky bar (phones) lives outside #view
     var bar = el.querySelector('[data-sticky]');
     if (bar) { document.body.appendChild(bar); bar.addEventListener('click', function (e) { if (e.target.closest('[data-add]')) addToCart(); }); }
 
-    drawMatrix(); update();
+    update();
   }
 
   /* ------------------------------------------------------------------ */
@@ -704,33 +781,32 @@
     }
 
     var groupsHtml = d.groups.map(function (g) {
-      var p = g.product, warn = '';
-      if (!g.moqOk) warn += '<div class="notice warn">' + UI.icon('alert') + '<span>' + esc(t('shop.cart.moqWarn', { moq: num(p.moq), n: num(p.moq - g.qty) })) + '</span></div>';
-      if (!g.stockOk) warn += '<div class="notice danger">' + UI.icon('alert') + '<span>' + esc(t('shop.cart.stockWarn', { n: num(p.stock) })) + '</span></div>';
-      var nt = g.moqOk && g.stockOk ? nextTier(p, g.qty) : null;
-      if (nt) warn += '<div class="nudge">' + UI.icon('tag', 'ico-sm') + '<span>' + th('shop.pd.nudge', { n: '<strong>' + num(nt.min - g.qty) + '</strong>', price: '<strong>' + m(nt.unit) + '</strong>' }) + '</span></div>';
+      var p = g.product, warn = '', minP = Catalog.minPacks(p), stockP = Catalog.stockPacks(p);
+      if (!g.moqOk) warn += '<div class="notice warn">' + UI.icon('alert') + '<span>' + esc(t('shop.cart.moqWarn', { moq: num(minP), n: pk(minP - g.packs) })) + '</span></div>';
+      if (!g.stockOk) warn += '<div class="notice danger">' + UI.icon('alert') + '<span>' + esc(t('shop.cart.stockWarn', { n: num(stockP) })) + '</span></div>';
+      var nt = g.moqOk && g.stockOk ? nextTier(p, g.qty) : null, need = packsToNext(p, nt, g.qty);
+      if (nt && g.packs + need <= stockP) warn += '<div class="nudge">' + UI.icon('tag', 'ico-sm') + '<span>' + th('shop.pd.nudge', { n: '<strong>' + esc(pk(need)) + '</strong>', price: '<strong>' + m(nt.unit) + '</strong>' }) + '</span></div>';
       var pr = Pricing.unit(p, g.qty);
       return '<article class="cgroup card' + (g.moqOk && g.stockOk ? '' : ' has-issue') + '">' +
         '<header class="cg-head"><a class="thumb thumb-lg" href="#/product/' + encodeURIComponent(p.id) + '">' + Art.product(p) + '</a>' +
-          '<div class="grow"><div class="row row-wrap" style="gap:8px">' + UI.sourceBadge(p, true) + '<span class="xs muted ltr">' + esc(p.sku) + '</span></div>' +
+          '<div class="grow"><span class="xs muted ltr">' + esc(p.sku) + '</span>' +
           '<a class="cg-name" href="#/product/' + encodeURIComponent(p.id) + '">' + esc(L(p.name)) + '</a>' +
-          '<div class="small muted">' + th('shop.perPiece', { price: '<strong class="num ink">' + m(g.unit) + '</strong>' }) + ' · ' + esc(t('shop.cart.tier', { min: num(pr.tierMin) })) + '</div></div>' +
-          '<div class="cg-total"><div class="strong num">' + m(g.total) + '</div><div class="xs muted">' + esc(t('shop.cart.pcsTotal', { n: num(g.qty) })) + '</div></div>' +
+          '<div class="small muted">' + packHtml(p) + '</div>' +
+          '<div class="small muted">' + th('shop.perPiece', { price: '<strong class="num ink">' + m(g.unit) + '</strong>' }) + ' · ' + th('shop.perPack', { price: '<strong class="num ink">' + m(g.packPrice) + '</strong>' }) +
+            ' · ' + esc(t('shop.cart.tier', { min: num(Math.ceil(pr.tierMin / g.packQty)) })) + '</div></div>' +
         '</header>' +
-        '<div class="cg-lines">' + g.lines.map(function (l) {
-          return '<div class="cline"><span class="cl-var"><i class="dot" style="background:' + esc(l.color.hex) + '"></i>' + esc(L(l.color)) + ' <span class="muted">·</span> <span class="ltr">' + esc(l.size) + '</span></span>' +
-            stepper('data-line="' + l.index + '"', l.qty, t('quantity') + ' — ' + L(l.color) + ' ' + l.size) +
-            '<span class="cl-total num">' + m(l.lineTotal) + '</span>' +
-            '<button type="button" class="btn btn-ghost btn-icon btn-sm" data-rm="' + l.index + '" aria-label="' + esc(t('shop.cart.removeLine')) + '">' + UI.icon('trash', 'ico-sm') + '</button></div>';
-        }).join('') + '</div>' +
+        '<div class="cline">' +
+          '<span class="cl-var">' + stepper('data-line="' + g.index + '" max="' + stockP + '"', g.packs, t('shop.cart.packsFor', { name: L(p.name) })) +
+            '<span class="small muted">' + esc(t('packs')) + ' · ' + esc(t('shop.pd.pcs', { n: num(g.qty) })) + '</span></span>' +
+          '<span class="cl-total"><span class="strong num">' + m(g.total) + '</span></span>' +
+          '<button type="button" class="btn btn-ghost btn-sm btn-danger" data-rmp="' + esc(p.id) + '" aria-label="' + esc(t('shop.cart.removeProduct') + ' — ' + L(p.name)) + '">' + UI.icon('trash', 'ico-sm') + '<span class="hide-xs">' + esc(t('shop.cart.removeProduct')) + '</span></button></div>' +
         (warn ? '<div class="cg-warn">' + warn + '</div>' : '') +
-        '<footer class="cg-foot"><a class="btn btn-ghost btn-sm" href="#/product/' + encodeURIComponent(p.id) + '">' + UI.icon('plus', 'ico-sm') + esc(t('shop.pd.order')) + '</a><button type="button" class="btn btn-ghost btn-sm btn-danger" data-rmp="' + esc(p.id) + '">' + UI.icon('trash', 'ico-sm') + esc(t('shop.cart.removeProduct')) + '</button></footer>' +
         '</article>';
     }).join('');
 
     var code = couponCode();
     el.innerHTML = '<div class="wrap">' +
-      '<div class="page-top">' + crumbs([[t('home'), '#/'], [t('cart'), null]]) + '<h1>' + esc(t('shop.cart.title')) + '</h1><p class="muted small">' + esc(t('shop.cart.items', { n: num(d.groups.length), p: num(d.units) })) + '</p></div>' +
+      '<div class="page-top">' + crumbs([[t('home'), '#/'], [t('cart'), null]]) + '<h1>' + esc(t('shop.cart.title')) + '</h1><p class="muted small">' + esc(t('shop.cart.items', { n: num(d.groups.length), k: num(d.packs), p: num(d.units) })) + '</p></div>' +
       (gone ? '<div class="notice warn mb-2">' + UI.icon('alert') + '<span>' + esc(t('shop.cart.gone')) + '</span></div>' : '') +
       '<div class="two-col">' +
         '<div class="col-main">' + (d.sellers.length > 1 ? '<div class="notice">' + UI.icon('truck') + '<span>' + esc(t('shop.cart.split', { n: d.sellers.length })) + '</span></div>' : '') + groupsHtml +
@@ -751,7 +827,6 @@
     el.addEventListener('click', function (e) {
       var st = e.target.closest('[data-step]');
       if (st) { var inp = st.parentNode.querySelector('input'); Cart.setQty(+inp.getAttribute('data-line'), Math.max(0, (parseInt(inp.value, 10) || 0) + (+st.getAttribute('data-step')))); Router.refresh(); return; }
-      var rm = e.target.closest('[data-rm]'); if (rm) { Cart.remove(+rm.getAttribute('data-rm')); Router.refresh(); return; }
       var rmp = e.target.closest('[data-rmp]'); if (rmp) { Cart.removeProduct(rmp.getAttribute('data-rmp')); Router.refresh(); return; }
       if (e.target.closest('[data-uncoupon]')) { ss('jumla.shop.coupon', null); Router.refresh(); }
     });
@@ -783,7 +858,7 @@
       CO = {
         uid: u.id, addr: u.addresses && u.addresses.length ? u.addresses[0].id : 'new',
         delivery: del[0] ? del[0].id : '', payment: pay[0] ? pay[0].id : '',
-        receipt: u.vat ? 'zatca' : 'simple', saveProfile: true, notes: '',
+        receipt: u.vat ? 'zatca' : 'simple', saveProfile: true, notes: '', agree: false,
         buyer: { company: u.company || '', vat: u.vat || '', cr: u.cr || '' },
         na: { label: '', name: u.name || '', phone: u.phone || '', city: 'riyadh', district: '', street: '', building: '', postal: '' }
       };
@@ -837,8 +912,11 @@
         '<span class="end small"><span class="strong num d-block" data-fee="' + esc(dm.id) + '"></span>' + (dm.freeOver ? '<span class="xs muted">' + esc(t('shop.co.freeOver', { amount: UI.money(dm.freeOver, { dec: 0 }) })) + '</span>' : '') + '</span></label>';
     }).join('') + '</div>';
 
-    var payHtml = '<div class="opts opts-2">' + activePayments().map(function (pm) {
-      return '<label class="opt"><input type="radio" name="payment" value="' + esc(pm.id) + '"' + (s.payment === pm.id ? ' checked' : '') + '><span class="grow"><strong>' + esc(L(pm.name)) + '</strong></span>' + UI.icon(pm.id === 'bank' ? 'building' : pm.id === 'applepay' || pm.id === 'stcpay' ? 'phone' : 'card', 'ico-sm muted') + '</label>';
+    var payHtml = '<div class="opts opts-2">' + shownPayments().map(function (pm) {
+      var ico = UI.icon(pm.id === 'bank' ? 'building' : pm.id === 'applepay' || pm.id === 'stcpay' ? 'phone' : pm.id === 'tamara' ? 'clock' : 'card', 'ico-sm muted');
+      // "coming soon" methods are listed but can never be selected
+      if (pm.soon) return '<div class="opt opt-soon" aria-disabled="true"><input type="radio" name="payment_soon" disabled tabindex="-1" aria-hidden="true"><span class="grow"><strong>' + esc(L(pm.name)) + '</strong><span class="xs muted d-block">' + esc(t('shop.co.soonNote')) + '</span></span><span class="badge badge-soon">' + esc(t('comingSoon')) + '</span></div>';
+      return '<label class="opt"><input type="radio" name="payment" value="' + esc(pm.id) + '"' + (s.payment === pm.id ? ' checked' : '') + '><span class="grow"><strong>' + esc(L(pm.name)) + '</strong></span>' + ico + '</label>';
     }).join('') + '</div>' +
       '<div class="notice ok mt-2" data-panel="payment:bank">' + UI.icon('building') + '<div><p>' + esc(t('shop.co.bankInfo')) + '</p><dl class="bank">' +
         '<div><dt>' + esc(t('shop.co.beneficiary')) + '</dt><dd>' + esc(L(co.name)) + '</dd></div>' +
@@ -888,15 +966,25 @@
       });
       el.querySelector('[data-summary]').innerHTML = '<div class="row between"><h3>' + esc(t('shop.cart.summary')) + '</h3><a class="small link" href="#/cart">' + esc(t('shop.co.editCart')) + '</a></div>' +
         '<ul class="mini-items">' + dd.groups.map(function (g) {
-          return '<li><span class="thumb">' + Art.product(g.product) + '</span><span class="grow"><span class="d-block small strong truncate">' + esc(L(g.product.name)) + '</span><span class="xs muted">' + esc(t('shop.pd.pcs', { n: num(g.qty) })) + ' × ' + m(g.unit) + '</span></span><span class="small num">' + m(g.total) + '</span></li>';
+          return '<li><span class="thumb">' + Art.product(g.product) + '</span><span class="grow"><span class="d-block small strong truncate">' + esc(L(g.product.name)) + '</span><span class="xs muted d-block">' + esc(t('shop.pd.packsPcs', { packs: pk(g.packs), pcs: num(g.qty) })) + ' × ' + m(g.unit) + '</span></span><span class="small num">' + m(g.total) + '</span></li>';
         }).join('') + '</ul>' +
         summaryRows(tot, true) +
         (dd.sellers.length > 1 ? '<p class="small muted row" style="gap:6px;align-items:flex-start">' + UI.icon('truck', 'ico-sm') + '<span>' + esc(t('shop.co.shipments', { n: dd.sellers.length })) + '</span></p>' : '') +
         (dd.ok ? '' : '<div class="notice warn">' + UI.icon('alert') + '<span>' + esc(t('shop.co.cartIssue')) + '</span></div>') +
-        '<button type="button" class="btn btn-primary btn-lg btn-block" data-place' + (dd.ok ? '' : ' disabled') + '>' + UI.icon('check', 'ico-sm') + esc(t('shop.co.place')) + '</button>' +
-        '<p class="xs muted">' + esc(t('shop.co.terms')) + '</p>';
+        '<label class="check agree"><input type="checkbox" data-agree' + (s.agree ? ' checked' : '') + ' aria-describedby="agree_hint">' +
+          '<span>' + th('shop.co.agree', { terms: '<a class="link" href="index.html#/info/terms" target="_blank" rel="noopener">' + esc(t('terms')) + '</a>', returns: '<a class="link" href="index.html#/info/returns" target="_blank" rel="noopener">' + esc(t('returnPolicy')) + '</a>' }) + '</span></label>' +
+        '<p class="xs agree-hint' + (s.agree ? ' hidden' : '') + '" id="agree_hint">' + esc(t('shop.co.agreeNeeded')) + '</p>' +
+        '<button type="button" class="btn btn-primary btn-lg btn-block" data-place' + (dd.ok && s.agree ? '' : ' disabled') + '>' + UI.icon('check', 'ico-sm') + esc(t('shop.co.place')) + '</button>';
       bar.querySelector('[data-cobar-total]').textContent = UI.money(tot.total);
-      bar.querySelector('[data-place]').disabled = !dd.ok;
+      syncPlace(dd.ok);
+    }
+    /** "Place order" stays disabled until the cart is valid AND the terms box is ticked */
+    function syncPlace(cartOk) {
+      if (cartOk == null) cartOk = Cart.detail().ok;
+      var on = cartOk && s.agree;
+      el.querySelectorAll('[data-place]').forEach(function (b) { b.disabled = !on; });
+      bar.querySelector('[data-place]').disabled = !on;
+      var h = el.querySelector('.agree-hint'); if (h) h.classList.toggle('hidden', s.agree);
     }
     function setErr(key, msg) {
       var f = el.querySelector('[data-f="' + key + '"]'); if (!f) return;
@@ -930,6 +1018,8 @@
     function place() {
       var tot = Cart.totals({ coupon: couponCode(), deliveryMethod: s.delivery });
       if (!tot.ok) { UI.toast(t('shop.co.cartIssue'), 'error'); Router.go('#/cart'); return; }
+      if (!s.agree) { UI.toast(t('shop.co.agreeNeeded'), 'error'); var ag = el.querySelector('[data-agree]'); if (ag) { ag.focus(); ag.scrollIntoView({ block: 'center', behavior: 'smooth' }); } return; }
+      if (!find(activePayments(), function (pm) { return pm.id === s.payment; })) { UI.toast(t('shop.co.fix'), 'error'); return; }
       var ok = true;
       if (s.addr === 'new') { if (!saveAddr()) ok = false; }
       if (!validateBuyer()) ok = false;
@@ -955,6 +1045,7 @@
     el.addEventListener('change', function (e) {
       var tg = e.target;
       if (tg.matches('[data-bind-check]')) { s[tg.getAttribute('data-bind-check')] = tg.checked; return; }
+      if (tg.matches('[data-agree]')) { s.agree = tg.checked; syncPlace(); return; }
       if (tg.matches('select[data-bind]')) { var p2 = tg.getAttribute('data-bind').split('.'); s[p2[0]][p2[1]] = tg.value; return; }
       if (['addr', 'delivery', 'payment', 'receipt'].indexOf(tg.name) > -1) { s[tg.name] = tg.value; panels(); if (tg.name === 'delivery') summary(); }
     });
@@ -978,12 +1069,12 @@
       '<div class="done-head"><span class="done-ico">' + UI.icon('check', 'ico-lg') + '</span><h1>' + esc(t('shop.done.title')) + '</h1>' +
       '<p class="muted">' + esc(t('shop.done.text')) + '</p><p class="xs muted ltr">' + esc(t('shop.done.ref', { id: gid })) + '</p>' +
       (orders.length > 1 ? '<div class="notice mt-2">' + UI.icon('truck') + '<span>' + esc(t('shop.done.split', { n: orders.length })) + '</span></div>' : '') + '</div>' +
-      orders.map(function (o) {
+      orders.map(function (o, oi) {
         var pcs = Orders.units(o), dm = find(DB.settings.delivery, function (x) { return x.id === o.deliveryMethod; });
-        return '<article class="card done-order"><div class="do-head"><div><div class="xs muted">' + esc(t('order')) + '</div><div class="do-id ltr">' + esc(o.id) + '</div></div>' + UI.sourceBadge(o) + '</div>' +
+        return '<article class="card done-order"><div class="do-head"><div><div class="xs muted">' + esc(t('order')) + '</div><div class="do-id ltr">' + esc(o.id) + '</div></div>' + (orders.length > 1 ? '<span class="badge">' + esc(t('shop.done.shipment', { i: num(oi + 1), n: num(orders.length) })) + '</span>' : '') + '</div>' +
           '<div class="do-items">' + o.items.slice(0, 6).map(function (it) { return UI.itemThumb(it); }).join('') + (o.items.length > 6 ? '<span class="thumb more">+' + (o.items.length - 6) + '</span>' : '') + '</div>' +
           '<dl class="sum-rows">' +
-            '<div><dt>' + esc(t('quantity')) + '</dt><dd class="num">' + esc(t('shop.pd.pcs', { n: num(pcs) })) + '</dd></div>' +
+            '<div><dt>' + esc(t('quantity')) + '</dt><dd class="num">' + esc(t('shop.pd.packsPcs', { packs: pk(Orders.packs(o)), pcs: num(pcs) })) + '</dd></div>' +
             (dm ? '<div><dt>' + esc(t('delivery')) + '</dt><dd>' + esc(L(dm.name)) + ' · ' + esc(L(dm.eta)) + '</dd></div>' : '') +
             '<div><dt>' + esc(t('status')) + '</dt><dd>' + UI.statusBadge(o.status) + ' ' + UI.payBadge(o.payment.status) + '</dd></div>' +
             '<div><dt>' + esc(t('shop.co.s4')) + '</dt><dd>' + esc(t('rc.' + o.receiptType)) + '</dd></div>' +
@@ -999,9 +1090,18 @@
   /* ------------------------------------------------------------------ */
   /* info pages                                                          */
   /* ------------------------------------------------------------------ */
+  var INFO_PAGES = ['terms', 'returns', 'delivery', 'vendor-terms'];
+  function infoTitle(page) { return t({ terms: 'terms', returns: 'returnPolicy', delivery: 'foot.deliveryInfo', 'vendor-terms': 'foot.vendorTerms' }[page]); }
+  /** numbered legal-style sections: [[titleKey, bodyKey, vars?]] */
+  function clauses(list) {
+    return '<ol class="clauses">' + list.map(function (c) {
+      return '<li><h2>' + esc(t(c[0], c[2])) + '</h2><p>' + esc(t(c[1], c[2])) + '</p></li>';
+    }).join('') + '</ol>';
+  }
+
   function info(el, args) {
-    var page = args[0] === 'returns' ? 'returns' : 'delivery', body;
-    var title = t(page === 'returns' ? 'foot.returns' : 'foot.deliveryInfo');
+    var page = INFO_PAGES.indexOf(args[0]) > -1 ? args[0] : 'delivery', body, draft = page !== 'delivery';
+    var title = infoTitle(page), days = { n: num(DB.settings.returnDays || 7) };
     setTitle(title);
     if (page === 'delivery') {
       body = '<p class="lead">' + esc(t('shop.info.delivery.intro')) + '</p>' +
@@ -1012,20 +1112,112 @@
         '<h2>' + esc(t('shop.info.tracking')) + '</h2><p>' + esc(t('shop.info.trackingText')) + '</p>' +
         '<h2>' + esc(t('shop.info.split')) + '</h2><p>' + esc(t('shop.info.splitText')) + '</p>' +
         '<h2>' + esc(t('shop.info.cities')) + '</h2><div class="row row-wrap" style="gap:8px">' + DB.cities.map(function (c) { return '<span class="badge">' + esc(L(c)) + '</span>'; }).join('') + '</div>';
-    } else {
+    } else if (page === 'returns') {
       body = '<p class="lead">' + esc(t('shop.info.returns.intro')) + '</p><div class="info-list">' +
-        [['clock', 'shop.info.r1.t', L(DB.settings.invoice.terms)], ['refresh', 'shop.info.r2.t', t('shop.info.r2.d')], ['wallet', 'shop.info.r3.t', t('shop.info.r3.d')], ['alert', 'shop.info.r4.t', t('shop.info.r4.d')]].map(function (r) {
+        [['clock', 'shop.info.r1.t', t('shop.info.r1.d', days)], ['box', 'shop.info.r5.t', t('shop.info.r5.d')], ['refresh', 'shop.info.r2.t', t('shop.info.r2.d')], ['wallet', 'shop.info.r3.t', t('shop.info.r3.d')], ['alert', 'shop.info.r4.t', t('shop.info.r4.d')]].map(function (r) {
           return '<div class="info-item">' + UI.icon(r[0], 'ico-lg') + '<div><h3>' + esc(t(r[1])) + '</h3><p>' + esc(r[2]) + '</p></div></div>';
         }).join('') + '</div>';
+    } else if (page === 'terms') {
+      body = '<p class="lead">' + esc(t('shop.info.terms.intro')) + '</p>' +
+        clauses([1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return ['shop.info.t' + i + '.t', 'shop.info.t' + i + '.d']; })) +
+        '<p class="mt-2"><a class="link-arrow" href="#/info/returns">' + esc(t('returnPolicy')) + UI.icon('arrowRight', 'ico-sm') + '</a></p>';
+    } else {
+      var v = { pct: num(DB.settings.defaultCommission), h: num(DB.settings.acceptHours || 24), g: num(DB.settings.acceptGraceHours || 6) };
+      body = '<p class="lead">' + esc(t('shop.info.vendor.intro')) + '</p>' +
+        clauses([1, 2, 3, 4, 5, 6].map(function (i) { return ['shop.info.v' + i + '.t', 'shop.info.v' + i + '.d', v]; }));
     }
-    el.innerHTML = '<div class="wrap page-narrow info">' + crumbs([[t('home'), '#/'], [title, null]]) + '<h1>' + esc(title) + '</h1>' + body +
-      '<div class="row row-wrap mt-3"><a class="btn" href="#/info/' + (page === 'returns' ? 'delivery' : 'returns') + '">' + esc(t(page === 'returns' ? 'foot.deliveryInfo' : 'foot.returns')) + '</a><a class="btn btn-ghost" href="mailto:' + esc(DB.settings.company.email) + '">' + esc(t('foot.contact')) + '</a></div></div>';
+    var others = INFO_PAGES.filter(function (x) { return x !== page; });
+    el.innerHTML = '<div class="wrap page-narrow info">' + crumbs([[t('home'), '#/'], [title, null]]) + '<h1>' + esc(title) + '</h1>' +
+      (draft ? '<p class="draft-note">' + UI.icon('info', 'ico-sm') + '<span>' + esc(t('shop.info.draft')) + '</span></p>' : '') + body +
+      '<div class="row row-wrap mt-3">' + others.map(function (x) { return '<a class="btn" href="#/info/' + x + '">' + esc(infoTitle(x)) + '</a>'; }).join('') +
+      '<a class="btn btn-ghost" href="#/help">' + UI.icon('phone', 'ico-sm') + esc(t('foot.contact')) + '</a></div></div>';
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* help                                                                */
+  /* ------------------------------------------------------------------ */
+  var WA_ICON = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 2.6 6.5 6.5 6.5l1-1.6-2-1-1 .9c-1-.4-2-1.4-2.4-2.4l.9-1-1-2z"/></svg>';
+  function validContact(s) { s = String(s || '').trim(); return validPhone(s) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); }
+
+  function help(el) {
+    setTitle(t('shop.help.title'));
+    var u = Auth.user(), sp = DB.settings.support, days = { n: num(DB.settings.returnDays || 7) };
+    var faqs = [1, 2, 3, 4, 5].map(function (i) {
+      return '<details class="faq"' + (i === 1 ? ' open' : '') + '><summary>' + esc(t('shop.help.q' + i)) + UI.icon('chevronRight', 'ico-sm') + '</summary><p>' + esc(t('shop.help.a' + i, days)) + '</p></details>';
+    }).join('');
+    function f(key, label, input, req) {
+      return '<div class="field" data-f="' + key + '"><label for="h_' + key + '">' + esc(label) + (req ? '' : ' <span class="muted">(' + esc(t('optional')) + ')</span>') + '</label>' + input + '<span class="err hidden"></span></div>';
+    }
+    var form = '<form class="help-form" data-help novalidate>' +
+      (u ? '' : '<div class="grid g2">' +
+        f('name', t('shop.help.name'), '<input class="input" id="h_name" name="name" autocomplete="name" required>', true) +
+        f('contact', t('shop.help.contactField'), '<input class="input" id="h_contact" name="contact" dir="ltr" autocomplete="tel" required>', true) + '</div>') +
+      '<div class="grid g2">' +
+        f('subject', t('shop.help.subject'), '<input class="input" id="h_subject" name="subject" maxlength="120" required>', true) +
+        f('orderId', t('shop.help.order'), '<input class="input" id="h_orderId" name="orderId" dir="ltr" placeholder="JM-10001" maxlength="20">', false) + '</div>' +
+      f('message', t('shop.help.message'), '<textarea class="textarea" id="h_message" name="message" rows="5" maxlength="1500" required></textarea>', true) +
+      '<button class="btn btn-primary" type="submit">' + esc(t('shop.help.send')) + '</button></form>';
+
+    el.innerHTML = '<div class="wrap help">' +
+      '<div class="page-top">' + crumbs([[t('home'), '#/'], [t('help'), null]]) + '<h1>' + esc(t('shop.help.title')) + '</h1><p class="muted">' + esc(t('shop.help.intro')) + '</p></div>' +
+      '<div class="two-col">' +
+        '<div class="col-main">' +
+          '<section class="card card-pad"><h2 class="h-sec">' + esc(t('shop.help.faq')) + '</h2><div class="faqs">' + faqs + '</div>' +
+            '<div class="row row-wrap mt-2">' + ['terms', 'returns', 'delivery'].map(function (x) { return '<a class="link-arrow" href="#/info/' + x + '">' + esc(infoTitle(x)) + UI.icon('arrowRight', 'ico-sm') + '</a>'; }).join('') + '</div></section>' +
+          '<section class="card card-pad" data-form-box><h2 class="h-sec">' + esc(t('shop.help.form')) + '</h2><p class="small muted mb-2">' + esc(t('shop.help.formSub')) + '</p>' + form + '</section>' +
+        '</div>' +
+        '<aside class="col-side"><div class="summary card">' +
+          '<h3>' + esc(t('shop.help.contact')) + '</h3>' +
+          '<a class="btn btn-wa btn-lg btn-block" href="' + esc(Support.whatsapp()) + '" target="_blank" rel="noopener">' + WA_ICON + esc(t('shop.help.whatsapp')) + '</a>' +
+          '<dl class="specs">' +
+            '<div><dt>' + esc(t('shop.help.phone')) + '</dt><dd><a class="link ltr" href="tel:' + esc(String(sp.phone).replace(/\s/g, '')) + '">' + esc(sp.phone) + '</a></dd></div>' +
+            '<div><dt>WhatsApp</dt><dd class="ltr">' + esc(sp.whatsapp) + '</dd></div>' +
+            '<div><dt>' + esc(t('shop.help.email')) + '</dt><dd><a class="link ltr" href="mailto:' + esc(sp.email) + '">' + esc(sp.email) + '</a></dd></div>' +
+            '<div><dt>' + esc(t('shop.help.hours')) + '</dt><dd>' + esc(L(sp.hours)) + '</dd></div></dl>' +
+        '</div></aside>' +
+      '</div></div>';
+
+    var box = el.querySelector('[data-form-box]');
+    function setErr(form, key, msg) {
+      var fl = form.querySelector('[data-f="' + key + '"]'); if (!fl) return;
+      var inp = fl.querySelector('input,textarea'), er = fl.querySelector('.err');
+      inp.classList.toggle('invalid', !!msg); inp.setAttribute('aria-invalid', msg ? 'true' : 'false');
+      er.textContent = msg || ''; er.classList.toggle('hidden', !msg);
+    }
+    box.addEventListener('submit', function (e) {
+      var form = e.target.closest('[data-help]'); if (!form) return;
+      e.preventDefault();
+      var d = {}, ok = true;
+      ['name', 'contact', 'subject', 'orderId', 'message'].forEach(function (k) { d[k] = form[k] ? form[k].value.trim() : ''; });
+      if (!u) {
+        setErr(form, 'name', d.name ? '' : t('required')); if (!d.name) ok = false;
+        var cOk = validContact(d.contact); setErr(form, 'contact', cOk ? '' : d.contact ? t('shop.err.contact') : t('required')); if (!cOk) ok = false;
+      }
+      setErr(form, 'subject', d.subject ? '' : t('required')); if (!d.subject) ok = false;
+      setErr(form, 'message', d.message ? '' : t('required')); if (!d.message) ok = false;
+      if (!ok) { var bad = form.querySelector('.invalid'); if (bad) bad.focus(); return; }
+      var tk = Support.open({ subject: d.subject, message: d.message, orderId: d.orderId.toUpperCase(), name: d.name, contact: d.contact });
+      box.innerHTML = '<div class="help-sent" role="status"><span class="done-ico">' + UI.icon('check', 'ico-lg') + '</span>' +
+        '<h2>' + th('shop.help.sent', { id: '<span class="ltr">' + esc(tk.id) + '</span>' }) + '</h2><p class="muted">' + esc(t('shop.help.sentText')) + '</p>' +
+        '<button type="button" class="btn mt-2" data-again>' + esc(t('shop.help.another')) + '</button></div>';
+      box.querySelector('[data-again]').addEventListener('click', function () { Router.refresh(); });
+    });
+    box.addEventListener('input', function (e) { if (e.target.classList.contains('invalid')) { e.target.classList.remove('invalid'); var er = e.target.parentNode.querySelector('.err'); if (er) er.classList.add('hidden'); } });
+  }
+
+  /** small floating help button on every storefront page (opposite corner from the demo switcher) */
+  function helpFab() {
+    var a = document.querySelector('.help-fab');
+    if (!a) { a = document.createElement('a'); a.className = 'help-fab no-print'; a.href = '#/help'; document.body.appendChild(a); }
+    a.innerHTML = WA_ICON + '<span>' + esc(t('shop.help.fab')) + '</span>';
+    a.setAttribute('aria-label', t('shop.help.title'));
+    a.classList.toggle('hidden', Router.name === 'help');
   }
 
   /* ------------------------------------------------------------------ */
   /* boot                                                                */
   /* ------------------------------------------------------------------ */
-  var views = { home: home, shop: shop, product: product, cart: cart, checkout: checkout, done: done, info: info };
+  var views = { home: home, shop: shop, product: product, cart: cart, checkout: checkout, done: done, info: info, help: help };
   /* Router reuses #view for every render, so each render gets a fresh root element:
      listeners attached by a screen are discarded with it on the next render. */
   var routes = {};
@@ -1036,6 +1228,7 @@
   function onChange() {
     document.body.classList.remove('shop-has-sticky', 'shop-lock');
     document.querySelectorAll('body > .sticky-bar').forEach(function (b) { b.remove(); });
+    setTimeout(helpFab, 0);
   }
 
   /* index.html boots with: UI.storeChrome(); Router.start({ mount: '#view', routes: Shop.routes, home: 'home', onChange: Shop.onChange }) */

@@ -13,6 +13,7 @@
      8. Payouts (vendor settlements)
      9. Reports
     10. Settings
+    10b. Returns, support tickets, notifications (+ top-bar bell)
     11. Translations (adm.* keys)
     12. Boot
    ========================================================================== */
@@ -123,6 +124,29 @@
   function newOrders() { return DB.orders.filter(function (o) { return o.status === 'placed'; }); }
   function bankPending() { return DB.orders.filter(function (o) { return o.payment && o.payment.status === 'pending' && Orders.isValid(o); }); }
   function stockAlerts() { return DB.products.filter(function (p) { return p.sellerId === 'platform' && p.status === 'approved' && Catalog.stockState(p) !== 'in'; }); }
+  /** vendor orders still waiting for the vendor to accept (late = past the window, reminder sent) */
+  function waitingOrders() { return DB.orders.filter(function (o) { return !!Orders.acceptState(o); }); }
+  function lateOrders() { return waitingOrders().filter(function (o) { return Orders.acceptState(o).late; }); }
+  function openReturns() { return DB.orders.filter(function (o) { return o.returnReq && o.returnReq.status === 'requested'; }); }
+  function cancelEntry(o) { return o.timeline.filter(function (x) { return x.status === 'cancelled'; })[0] || null; }
+
+  /* ---- packs: quantities are stored in pieces, always a multiple of the pack size ---- */
+  function packsText(n) { return t('packsN', { n: UI.num(n) }); }
+  function pcsText(n) { return UI.num(n) + ' ' + t('pcs'); }
+  /** "Pack of 12 · S-2, M-4 …" with the size list kept left-to-right inside Arabic text */
+  function packHtml(x) {
+    var k = x && x.pack; if (!k) return '';
+    return esc(t('packOf', { n: UI.num(k.qty) })) + (k.sizes ? ' · <span dir="ltr">' + esc(k.sizes) + '</span>' : '');
+  }
+  function rrBadge(s) { return '<span class="badge ' + ({ requested: 'badge-warn', approved: 'badge-ok', rejected: 'badge-danger' }[s] || '') + '">' + esc(t('rr.' + s)) + '</span>'; }
+  /** acceptance state under the status badge in order lists (waiting / late), or the reason of a cancelled vendor order */
+  function acceptSub(o) {
+    var a = Orders.acceptState(o);
+    if (a) return '<span class="sub"><span class="badge ' + (a.late ? 'badge-danger' : 'badge-warn') + '">' + icon('clock', 'ico-sm') + esc(a.late ? t('adm.acc.lateShort') : t('adm.acc.waitShort')) + '</span></span>' +
+      '<span class="sub">' + esc(a.late ? t('adm.acc.cancelIn', { left: UI.timeLeft(a.msLeft) }) : UI.timeLeft(a.msLeft)) + '</span>';
+    var r = o.status === 'cancelled' && Orders.cancelReason(o);
+    return r ? '<span class="sub adm-reason">' + esc(t('cancel.' + r)) + '</span>' : '';
+  }
 
   /** filter state per screen (kept while navigating). Links like #/orders?status=placed reset + preset it. */
   var DEFAULTS = {
@@ -132,6 +156,8 @@
     vendors: { tab: 'all', q: '' },
     customers: { q: '' },
     discounts: { tab: 'coupons' },
+    returns: { tab: 'open' },
+    support: { tab: 'open' },
     reports: { preset: '30', from: '', to: '', seller: '' }
   };
   var S = JSON.parse(JSON.stringify(DEFAULTS));
@@ -177,13 +203,21 @@
     var attn = [
       [pendingVendors().length, 'adm.attn.vendors', 'store', '#/vendors?status=pending', 'warn'],
       [pendingProducts().length, 'adm.attn.products', 'tag', '#/products?status=pending', 'warn'],
-      [newOrders().length, 'adm.attn.orders', 'box', '#/orders?status=placed', 'info'],
+      [lateOrders().length, 'adm.attn.late', 'alert', '#/orders?status=waiting', 'danger'],
+      [waitingOrders().length - lateOrders().length, 'adm.attn.waiting', 'clock', '#/orders?status=waiting', 'warn'],
+      [newOrders().length - waitingOrders().length, 'adm.attn.orders', 'box', '#/orders?status=placed', 'info'],
+      [openReturns().length, 'adm.attn.returns', 'refresh', '#/returns', 'warn'],
+      [Support.openCount(), 'adm.attn.tickets', 'phone', '#/support', 'info'],
       [bankPending().length, 'adm.attn.bank', 'wallet', '#/orders?pay=pending', 'info'],
       [stockAlerts().length, 'adm.attn.stock', 'alert', '#/products?status=stock&seller=platform', 'danger']
     ].filter(function (a) { return a[0] > 0; });
     var attnHtml = attn.length
       ? '<ul class="adm-attn">' + attn.map(function (a) { return '<li><a href="' + a[3] + '"><span class="ic ' + a[4] + '">' + icon(a[2]) + '</span><span>' + esc(t(a[1])) + '</span><span class="n">' + a[0] + '</span>' + icon('chevronRight', 'ico-sm') + '</a></li>'; }).join('') + '</ul>'
       : '<div class="adm-ok">' + icon('check') + esc(t('adm.attn.none')) + '</div>';
+
+    /* latest notifications (opening the Notifications screen marks them read) */
+    var ntfs = Notify.list('admin').slice().sort(function (a, b) { return b.at - a.at; }).slice(0, 5);
+    var ntfHtml = ntfs.length ? ntfList(ntfs) : '<div class="adm-ok">' + icon('bell') + esc(t('ntf.empty')) + '</div>';
 
     /* recent orders */
     var recent = DB.orders.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).slice(0, 6);
@@ -219,6 +253,7 @@
         card(t('adm.dash.recent'), recentHtml, '<a class="btn btn-sm btn-ghost" href="#/orders">' + esc(t('adm.viewAll')) + icon('chevronRight', 'ico-sm') + '</a>') +
       '</div><div>' +
         card(t('adm.dash.attention'), attnHtml) +
+        card(t('ntf.title'), ntfHtml, '<a class="btn btn-sm btn-ghost" href="#/notifications">' + esc(t('adm.viewAll')) + icon('chevronRight', 'ico-sm') + '</a>') +
         card(t('adm.dash.split'), splitHtml) +
       '</div></div>' +
       card(t('adm.dash.top'), topHtml, '<a class="btn btn-sm btn-ghost" href="#/reports">' + esc(t('reports')) + icon('chevronRight', 'ico-sm') + '</a>'));
@@ -237,17 +272,20 @@
       '<td class="nowrap">' + esc(UI.date(o.createdAt)) + '<span class="sub">' + esc(new Date(o.createdAt).toLocaleTimeString(I18n.rtl ? 'ar-SA-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit' })) + '</span></td>' +
       '<td>' + esc(buyerName(o)) + (o.buyer && o.buyer.company ? '<span class="sub">' + esc(o.buyer.company) + '</span>' : '') + '</td>' +
       '<td class="adm-sellercol">' + sellerCell(o.sellerId) + '</td>' +
-      '<td class="nowrap">' + esc(t('adm.nItems', { n: o.items.length })) + '<span class="sub">' + UI.num(units) + ' ' + esc(t('pieces')) + '</span></td>' +
+      '<td class="nowrap">' + esc(packsText(Orders.packs(o))) + '<span class="sub">' + esc(pcsText(units)) + ' · ' + esc(t('adm.nItems', { n: o.items.length })) + '</span></td>' +
       '<td class="end num nowrap strong">' + money(o.total) + '</td>' +
       '<td>' + UI.payBadge(o.payment.status) + '<span class="sub">' + esc(payName(o.payment.method)) + '</span></td>' +
-      '<td>' + UI.statusBadge(o.status) + '</td></tr>';
+      '<td>' + UI.statusBadge(o.status) + acceptSub(o) + (o.returnReq ? '<span class="sub">' + rrBadge(o.returnReq.status) + '</span>' : '') + '</td></tr>';
   }
   var ORDER_HEAD = function () { return [[t('order')], [t('date')], [t('customer')], [t('adm.seller')], [t('adm.items')], [t('total'), 'end'], [t('adm.payment')], [t('status')]]; };
 
   function orderCSV(list, name) {
-    var rows = [['Order', 'Invoice', 'Date', 'Customer', 'Company', 'Buyer VAT', 'City', 'Seller', 'Items', 'Units', 'Subtotal', 'Discount', 'Coupon', 'Delivery', 'VAT', 'Total', 'Payment method', 'Payment status', 'Status', 'Receipt type', 'Delivery method', 'Tracking']];
+    var rows = [['Order', 'Invoice', 'Date', 'Customer', 'Company', 'Buyer VAT', 'City', 'Seller', 'Items', 'Packs', 'Pieces', 'Item details', 'Subtotal', 'Discount', 'Coupon', 'Delivery', 'VAT', 'Total', 'Payment method', 'Payment status', 'Status', 'Vendor acceptance', 'Cancel reason', 'Return request', 'Receipt type', 'Delivery method', 'Tracking']];
     list.forEach(function (o) {
-      rows.push([o.id, o.invoiceNo, toDateInput(o.createdAt), buyerName(o), o.buyer && o.buyer.company, o.buyer && o.buyer.vat, Catalog.city(o.address && o.address.city), Catalog.sellerName(o.sellerId), o.items.length, Orders.units(o), o.subtotal, o.discount, o.coupon, o.shipping, o.vat, o.total, payName(o.payment.method), o.payment.status, o.status, o.receiptType, delName(o.deliveryMethod), o.tracking]);
+      var details = o.items.map(function (it) { var k = it.pack || {}; return it.sku + ' x ' + (it.packs || 0) + ' packs (pack of ' + (k.qty || 1) + (k.sizes ? ': ' + k.sizes : '') + ') = ' + it.qty + ' pcs'; }).join(' | ');
+      var a = Orders.acceptState(o), ce = cancelEntry(o);
+      rows.push([o.id, o.invoiceNo, toDateInput(o.createdAt), buyerName(o), o.buyer && o.buyer.company, o.buyer && o.buyer.vat, Catalog.city(o.address && o.address.city), Catalog.sellerName(o.sellerId), o.items.length, Orders.packs(o), Orders.units(o), details, o.subtotal, o.discount, o.coupon, o.shipping, o.vat, o.total, payName(o.payment.method), o.payment.status, o.status,
+        a ? (a.late ? 'late - reminder sent' : 'waiting') : '', o.status === 'cancelled' ? [Orders.cancelReason(o), ce && ce.note].filter(Boolean).join(': ') : '', o.returnReq ? o.returnReq.status : '', o.receiptType, delName(o.deliveryMethod), o.tracking]);
     });
     UI.downloadCSV(name, rows);
   }
@@ -275,8 +313,11 @@
     function draw() {
       var list = base(), counts = { all: list.length };
       Orders.STATUSES.forEach(function (s) { counts[s] = list.filter(function (o) { return o.status === s; }).length; });
-      $('[data-tabs]', root).innerHTML = tabs([{ id: 'all', label: t('all'), count: counts.all }].concat(Orders.STATUSES.map(function (s) { return { id: s, label: t('st.' + s), count: counts[s] }; })), st.tab);
-      current = st.tab === 'all' ? list : list.filter(function (o) { return o.status === st.tab; });
+      var waiting = list.filter(function (o) { return !!Orders.acceptState(o); }).sort(function (a, b) {
+        var x = Orders.acceptState(a), y = Orders.acceptState(b); return (y.late - x.late) || (x.msLeft - y.msLeft);
+      });
+      $('[data-tabs]', root).innerHTML = tabs([{ id: 'all', label: t('all'), count: counts.all }, { id: 'waiting', label: t('adm.acc.tab'), count: waiting.length }].concat(Orders.STATUSES.map(function (s) { return { id: s, label: t('st.' + s), count: counts[s] }; })), st.tab);
+      current = st.tab === 'all' ? list : st.tab === 'waiting' ? waiting : list.filter(function (o) { return o.status === st.tab; });
       $('[data-list]', root).innerHTML = table(ORDER_HEAD(), current.map(orderRow), DB.orders.length ? null : UI.empty(t('adm.orders.empty'), '', 'box'));
     }
     bindFilters(root, st, draw);
@@ -296,10 +337,11 @@
     var cust = Orders.customer(o) || {}, isVendor = o.sellerId !== 'platform', e = Orders.earnings(o), v = Catalog.vendorById(o.sellerId);
     var vatPct = Math.round((o.vatRate || DB.settings.vatRate) * 100);
 
-    var itemsHtml = table([[t('product')], [t('color')], [t('size')], [t('qty'), 'end'], [t('unitPrice'), 'end'], [t('total'), 'end']], o.items.map(function (it) {
-      return '<tr><td><div class="adm-prod">' + UI.itemThumb(it) + '<div><div class="strong">' + esc(L(it.name)) + '</div><span class="sub ltr">' + esc(it.sku) + '</span></div></div></td>' +
-        '<td class="nowrap"><span class="adm-swatch" style="background:' + esc(it.color && it.color.hex || '#ccc') + '"></span>' + esc(L(it.color)) + '</td><td>' + esc(it.size) + '</td>' +
-        '<td class="end num">' + UI.num(it.qty) + '</td><td class="end num nowrap">' + money(it.unitPrice) + '</td><td class="end num nowrap strong">' + money(it.lineTotal) + '</td></tr>';
+    var itemsHtml = table([[t('product')], [t('packs'), 'end'], [t('adm.pieces'), 'end'], [t('adm.pricePiece'), 'end'], [t('total'), 'end']], o.items.map(function (it) {
+      var pq = (it.pack && it.pack.qty) || 1;
+      return '<tr><td><div class="adm-prod">' + UI.itemThumb(it) + '<div><div class="strong">' + esc(L(it.name)) + '</div><span class="sub ltr">' + esc(it.sku) + '</span><span class="sub">' + packHtml(it) + '</span></div></div></td>' +
+        '<td class="end num strong">' + UI.num(it.packs || Math.round(it.qty / pq)) + '</td><td class="end num">' + UI.num(it.qty) + '</td>' +
+        '<td class="end num nowrap">' + money(it.unitPrice) + '<span class="sub">' + money(Pricing.round(it.unitPrice * pq)) + ' ' + esc(t('perPack')) + '</span></td><td class="end num nowrap strong">' + money(it.lineTotal) + '</td></tr>';
     }));
     var totalsHtml = '<div class="card-pad adm-sum">' +
       '<div><span class="muted">' + esc(t('subtotal')) + '</span><span class="num">' + money(o.subtotal) + '</span></div>' +
@@ -309,10 +351,30 @@
       '<div class="grand"><span>' + esc(t('grandTotal')) + '</span><span class="num">' + money(o.total) + '</span></div>' +
       '<div class="small muted">' + icon('receipt', 'ico-sm') + ' ' + esc(t('rc.' + o.receiptType)) + (o.invoiceEdit ? ' · ' + esc(t('adm.order.invoiceEdited')) : '') + '</div></div>';
 
-    var tl = o.timeline.slice().sort(function (a, b) { return a.at - b.at; });
+    var tl = o.timeline.slice();
+    if (o.reminderAt) tl.push({ status: '_reminder', at: o.reminderAt, by: 'system' });
+    tl.sort(function (a, b) { return a.at - b.at; });
     var timelineHtml = '<div class="card-pad"><ul class="timeline">' + tl.map(function (x, i) {
-      return '<li class="done ' + (i === tl.length - 1 ? 'current' : '') + '"><div class="t">' + esc(t('st.' + x.status)) + '</div><div class="s">' + esc(UI.dateTime(x.at)) + ' · ' + esc(t('by.' + (x.by || 'system'))) + '</div>' + (x.note ? '<div class="small mt-1">' + esc(x.note) + '</div>' : '') + '</li>';
+      return '<li class="done ' + (i === tl.length - 1 ? 'current' : '') + '"><div class="t">' + esc(x.status === '_reminder' ? t('adm.acc.reminderSent') : t('st.' + x.status)) + '</div><div class="s">' + esc(UI.dateTime(x.at)) + ' · ' + esc(t('by.' + (x.by || 'system'))) + '</div>' +
+        (x.reason ? '<div class="small mt-1 strong">' + esc(t('cancel.' + x.reason)) + '</div>' : '') +
+        (x.note ? '<div class="small mt-1">' + (x.reason === 'rejected' ? esc(t('adm.acc.vendorReason')) + ' ' : '') + esc(x.note) + '</div>' : '') + '</li>';
     }).join('') + '</ul></div>';
+
+    /* vendor acceptance: waiting / late (reminder sent) / why it was cancelled */
+    var acc = Orders.acceptState(o), accHtml = '', ce = cancelEntry(o), cr = o.status === 'cancelled' ? Orders.cancelReason(o) : '';
+    if (acc) {
+      accHtml = '<div class="notice ' + (acc.late ? 'danger' : 'warn') + ' adm-acc">' + icon('clock') + '<div class="grow">' +
+        '<strong>' + esc(acc.late ? t('adm.acc.lateTitle') : t('adm.acc.waitTitle', { name: Catalog.sellerName(o.sellerId) })) + '</strong>' +
+        '<div>' + esc(acc.late ? t('adm.acc.lateText', { date: UI.dateTime(o.reminderAt || acc.deadline), at: UI.dateTime(acc.cancelAt), left: UI.timeLeft(acc.msLeft) }) : t('adm.acc.waitText', { date: UI.dateTime(acc.deadline), left: UI.timeLeft(acc.msLeft), grace: DB.settings.acceptGraceHours })) + '</div>' +
+        '<div class="small mt-1">' + esc(t('adm.acc.adminCan')) + '</div>' +
+        '<div class="adm-demo mt-2"><button type="button" class="btn btn-sm" data-act="ff" title="' + esc(t('adm.acc.demoHint')) + '">' + icon('bolt', 'ico-sm') + esc(t('adm.acc.demo')) + '</button><span class="xs">' + esc(t('adm.acc.demoHint')) + '</span></div>' +
+        '</div></div>';
+    } else if (cr) {
+      accHtml = '<div class="notice danger">' + icon('alert') + '<div class="grow"><strong>' + esc(t('cancel.' + cr)) + '</strong>' + (ce ? ' · ' + esc(UI.dateTime(ce.at)) : '') +
+        (ce && ce.note ? '<div class="mt-1">' + esc(t('adm.acc.vendorReason')) + ' ' + esc(ce.note) + '</div>' : '') +
+        '<div class="small mt-1">' + esc(t('adm.acc.refundNote')) + '</div></div></div>';
+    }
+    var retHtml = o.returnReq ? returnHtml(o) : '';
 
     var next = Orders.next(o, 'admin');
     var statusHtml = '<div class="card-pad col">' +
@@ -359,8 +421,10 @@
     var root = mount(el,
       '<div>' + backLink('#/orders', t('orders')) +
       pageHead(UI.dateTime(o.createdAt) + ' · ' + t('adm.invoiceNo') + ' ' + (o.invoiceNo || '—'), docs, esc(t('order')) + ' ' + esc(o.id) + ' ' + UI.statusBadge(o.status) + ' ' + UI.payBadge(o.payment.status)) + '</div>' +
+      accHtml +
       '<div class="adm-detail"><div>' +
-        card(t('adm.items') + ' · ' + UI.num(Orders.units(o)) + ' ' + t('pieces'), itemsHtml + totalsHtml) +
+        card(t('adm.items') + ' · ' + packsText(Orders.packs(o)) + ' · ' + pcsText(Orders.units(o)), itemsHtml + totalsHtml) +
+        (retHtml ? card(t('adm.ret.request'), retHtml, rrBadge(o.returnReq.status)) : '') +
         card(t('adm.timeline'), timelineHtml) +
       '</div><div>' +
         card(t('adm.order.status'), statusHtml) +
@@ -370,7 +434,11 @@
         card(t('adm.seller'), sellerHtml) +
       '</div></div>');
 
-    actions(root, {
+    actions(root, Object.assign({}, returnActs, {
+      ff: function () {
+        Orders.fastForward(o.id);
+        commit(o.status === 'cancelled' ? t('adm.acc.ffCancelled') : t('adm.acc.ffReminder'));
+      },
       status: function (b) { changeStatus(o, b.dataset.to); },
       paid: function () {
         UI.confirm(t('adm.order.markPaidQ', { total: money(o.total) })).then(function (ok) {
@@ -381,11 +449,38 @@
         });
       },
       tracking: function () { o.tracking = $('[data-tracking]', root).value.trim(); commit(t('saved')); }
+    }));
+  }
+
+  /* ---- return requests (shown on the order page and on the Returns screen) ---- */
+  function returnHtml(o) {
+    var r = o.returnReq;
+    return '<div class="card-pad">' + kv([
+      [t('adm.ret.reason'), '<span class="strong">' + esc(t('rreason.' + r.reason)) + '</span>'],
+      [t('adm.ret.note'), r.note ? '<div class="adm-quote">' + esc(r.note) + '</div>' : ''],
+      [t('adm.ret.requested'), esc(UI.dateTime(r.at))],
+      r.decidedAt ? [t('adm.ret.decided'), esc(UI.dateTime(r.decidedAt))] : null,
+      r.reply ? [t('adm.ret.reply'), '<div class="adm-quote">' + esc(r.reply) + '</div>'] : null
+    ]) + (r.status === 'requested' ? '<p class="small muted mt-2">' + esc(t('adm.ret.approveNote')) + '</p><div class="row row-wrap mt-1" style="gap:8px">' +
+      '<button type="button" class="btn btn-danger" data-act="ret-no" data-id="' + esc(o.id) + '">' + icon('x') + esc(t('adm.ret.decline')) + '</button>' +
+      '<button type="button" class="btn btn-primary" data-act="ret-yes" data-id="' + esc(o.id) + '">' + icon('check') + esc(t('adm.ret.approve')) + '</button></div>' : '') + '</div>';
+  }
+  function decideReturn(id, approve) {
+    UI.promptText(t(approve ? 'adm.ret.approveTitle' : 'adm.ret.declineTitle', { id: id }), { label: t('adm.ret.replyLabel'), placeholder: t(approve ? 'adm.ret.replyPhYes' : 'adm.ret.replyPhNo'), danger: !approve, ok: t(approve ? 'adm.ret.approve' : 'adm.ret.decline') }).then(function (reply) {
+      if (reply == null) return;
+      Orders.decideReturn(id, approve, reply);
+      commit(t(approve ? 'adm.ret.approved' : 'adm.ret.declined', { id: id }));
     });
   }
+  var returnActs = {
+    'ret-yes': function (b) { decideReturn(b.dataset.id, true); },
+    'ret-no': function (b) { decideReturn(b.dataset.id, false); }
+  };
 
   function changeStatus(o, to) {
     var label = t('adm.to.' + to);
+    /* confirming a vendor order that waits for acceptance = accepting it on the vendor's behalf */
+    if (to === 'confirmed' && o.status === 'placed') { Orders.accept(o.id); commit(t('adm.order.updated', { status: t('st.confirmed') })); return; }
     if (to === 'cancelled' || to === 'returned') {
       UI.promptText(label, { label: t('adm.reasonFor'), required: true, danger: true, ok: label }).then(function (reason) {
         if (reason == null) return;
@@ -445,11 +540,11 @@
       iconBtn('del', 'trash', t('delete'), 'data-id="' + esc(p.id) + '"') + '</div>';
   }
   function productRow(p) {
-    return '<tr><td><div class="adm-prod">' + UI.thumb(p) + '<div><div class="strong">' + esc(L(p.name)) + (p.featured ? ' ' + icon('star', 'ico-sm') : '') + '</div><span class="sub">' + esc(catName(p.cat)) + '</span></div></div></td>' +
+    return '<tr><td><div class="adm-prod">' + UI.thumb(p) + '<div><div class="strong">' + esc(L(p.name)) + (p.featured ? ' ' + icon('star', 'ico-sm') : '') + '</div><span class="sub">' + esc(catName(p.cat)) + ' · ' + packHtml(p) + '</span></div></div></td>' +
       '<td class="ltr nowrap">' + esc(p.sku) + '</td><td class="adm-sellercol">' + sellerCell(p.sellerId) + '</td>' +
       '<td class="end num nowrap">' + money(Pricing.from(p)) + '<span class="sub">' + esc(t('adm.prod.tiersN', { n: (p.tiers || []).length })) + '</span></td>' +
-      '<td class="end num">' + UI.num(p.moq) + '</td>' +
-      '<td class="end num">' + UI.num(p.stock) + (Catalog.stockState(p) !== 'in' ? '<span class="sub">' + UI.stockBadge(p) + '</span>' : '') + '</td>' +
+      '<td class="end num nowrap">' + esc(packsText(Catalog.minPacks(p))) + '<span class="sub">' + esc(pcsText(p.moq)) + '</span></td>' +
+      '<td class="end num nowrap">' + esc(packsText(Catalog.stockPacks(p))) + '<span class="sub">' + esc(pcsText(p.stock)) + '</span>' + (Catalog.stockState(p) !== 'in' ? '<span class="sub">' + UI.stockBadge(p) + '</span>' : '') + '</td>' +
       '<td>' + discountCell(p) + '</td><td>' + prodStatusCell(p) + '</td><td>' + prodActions(p) + '</td></tr>';
   }
   var PROD_HEAD = function () { return [[t('product')], [t('sku')], [t('adm.seller')], [t('adm.priceFrom'), 'end'], [t('moq'), 'end'], [t('stock'), 'end'], [t('discount')], [t('status')], ['', 'end']]; };
@@ -512,8 +607,8 @@
     UI.modal({
       title: t('adm.prod.quick') + ' · ' + L(p.name), size: 'sm',
       body: '<div class="adm-form" data-form>' +
-        fld(t('adm.prod.basePrice'), num('price', p.price, 'min="0.01" step="0.01" required'), t('adm.prod.scaleHint')) +
-        fld(t('stock'), num('stock', p.stock, 'min="0" step="1" required')) +
+        fld(t('adm.prod.basePrice') + ' (' + t('perPiece') + ')', num('price', p.price, 'min="0.01" step="0.01" required'), t('adm.prod.scaleHint')) +
+        fld(t('adm.prod.stockPacks'), num('stock', Catalog.stockPacks(p), 'min="0" step="1" required'), t('packOf', { n: Catalog.packQty(p) }) + ' · ' + pcsText(p.stock)) +
         '<div class="grid g2">' + fld(t('adm.discountPct'), num('pct', d.pct || '', 'min="0" max="90" step="1" placeholder="0"')) + fld(t('adm.endsOn'), '<input class="input" type="date" name="until" value="' + toDateInput(d.until) + '">') + '</div></div>',
       actions: [{ label: t('cancel'), kind: 'ghost' }, { label: t('save'), kind: 'primary', onClick: function (close, m) {
         var f = $('[data-form]', m); if (!UI.validate(f)) return;
@@ -523,7 +618,7 @@
         var ratio = v.price / p.price;
         p.tiers = (p.tiers && p.tiers.length ? p.tiers : [{ min: p.moq, price: p.price }]).map(function (x, i) { return { min: x.min, price: i === 0 ? Pricing.round(v.price) : Pricing.round(x.price * ratio) }; });
         p.price = p.tiers[0].price;
-        p.stock = Math.max(0, Math.round(v.stock));
+        p.stock = Math.max(0, Math.round(v.stock)) * Catalog.packQty(p);
         p.discount = v.pct > 0 ? { pct: v.pct, until: fromDateInput(v.until, true) } : null;
         p.updatedAt = Date.now();
         close(); commit(t('saved'));
@@ -531,15 +626,27 @@
     });
   }
 
-  /* ---- full product form (create platform product / edit any product) ---- */
+  /* ---- full product form (create platform product / edit any product) ----
+     Goods are sold by the pack: the form takes pieces per pack + the sizes in it, and takes minimum order,
+     tier quantities and stock in PACKS. They are saved in pieces (multiples of the pack size); prices stay per piece. */
+  /** "Auto-translate" bar under a bilingual pair of fields (en, ar = input names) */
+  function trBar(en, ar) {
+    return '<div class="adm-tr" data-tr="' + en + ',' + ar + '">' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-tr-to="ar">' + icon('globe', 'ico-sm') + esc(t('autoTranslate')) + ': ' + esc(t('adm.tr.toAr')) + '</button>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-tr-to="en">' + icon('globe', 'ico-sm') + esc(t('autoTranslate')) + ': ' + esc(t('adm.tr.toEn')) + '</button>' +
+      '<span class="adm-tr-hint hidden" data-tr-hint>' + icon('info', 'ico-sm') + esc(t('adm.tr.draft')) + '</span></div>';
+  }
   function productForm(p) {
     var isNew = !p;
-    p = p || { name: { en: '', ar: '' }, desc: { en: '', ar: '' }, fabric: { en: '', ar: '' }, cat: DB.categories[0] && DB.categories[0].id, sku: '', art: 'tshirt', colors: [], sizes: ['S', 'M', 'L', 'XL'], moq: 12, stock: 0, tiers: [{ min: 12, price: '' }], discount: null, featured: false, active: true, sellerId: 'platform' };
+    p = p || { name: { en: '', ar: '' }, desc: { en: '', ar: '' }, fabric: { en: '', ar: '' }, cat: DB.categories[0] && DB.categories[0].id, sku: '', art: 'tshirt', colors: [], pack: { qty: 12, sizes: 'S-3, M-3, L-3, XL-3' }, moq: 12, stock: 0, tiers: [{ min: 12, price: '' }], discount: null, featured: false, active: true, sellerId: 'platform' };
     var image = p.image || '';
+    var pq = Catalog.packQty(p);
     var picked = (p.colors || []).map(function (c) { return c.id; });
-    var tiers = (p.tiers && p.tiers.length ? p.tiers : [{ min: p.moq, price: p.price }]).slice().sort(function (a, b) { return a.min - b.min; });
+    /* tiers shown in packs */
+    var tiers = (p.tiers && p.tiers.length ? p.tiers : [{ min: p.moq, price: p.price }]).slice().sort(function (a, b) { return a.min - b.min; })
+      .map(function (x) { return { min: Math.max(1, Math.round(x.min / pq)), price: x.price }; });
     function tierRow(x) {
-      return '<div class="adm-tier" data-tier><input class="input" type="number" min="1" step="1" data-tmin value="' + esc(x.min) + '" aria-label="' + esc(t('adm.prod.fromQty')) + '"><input class="input" type="number" min="0.01" step="0.01" data-tprice value="' + esc(x.price) + '" aria-label="' + esc(t('adm.prod.unitPrice')) + '">' + iconBtn('tier-del', 'x', t('remove')) + '</div>';
+      return '<div class="adm-tier" data-tier><input class="input" type="number" min="1" step="1" data-tmin value="' + esc(x.min) + '" aria-label="' + esc(t('adm.prod.fromPacks')) + '"><input class="input" type="number" min="0.01" step="0.01" data-tprice value="' + esc(x.price) + '" aria-label="' + esc(t('adm.pricePiece')) + '">' + iconBtn('tier-del', 'x', t('remove')) + '<span class="adm-tier-pack" data-tpack></span></div>';
     }
     var colorsHtml = Object.keys(DB.COLORS).map(function (k) {
       var c = DB.COLORS[k];
@@ -549,20 +656,22 @@
     var body = '<div class="adm-form" data-form>' +
       (isNew ? '<div class="notice">' + icon('info') + '<span>' + esc(t('adm.prod.newNote')) + '</span></div>' : (p.sellerId !== 'platform' ? '<div class="notice">' + icon('store') + '<span>' + esc(t('adm.prod.vendorEditNote', { seller: Catalog.sellerName(p.sellerId) })) + '</span></div>' : '')) +
       '<div class="adm-sec">' + esc(t('adm.prod.basics')) + '</div>' +
-      '<div class="grid g2">' + fld(t('adm.nameEn'), inp('nameEn', p.name.en, 'required')) + fld(t('adm.nameAr'), inp('nameAr', p.name.ar, 'required dir="rtl"')) + '</div>' +
+      '<div class="grid g2">' + fld(t('adm.nameEn'), inp('nameEn', p.name.en, 'required')) + fld(t('adm.nameAr'), inp('nameAr', p.name.ar, 'required dir="rtl"')) + '</div>' + trBar('nameEn', 'nameAr') +
       '<div class="grid g2">' + fld(t('category'), sel('cat', catOpts(), p.cat)) + fld(t('sku'), inp('sku', p.sku, 'required dir="ltr"')) + '</div>' +
-      '<div class="grid g2">' + fld(t('adm.descEn'), txa('descEn', p.desc && p.desc.en)) + fld(t('adm.descAr'), txa('descAr', p.desc && p.desc.ar, 'dir="rtl"')) + '</div>' +
-      '<div class="grid g2">' + fld(t('adm.fabricEn'), inp('fabricEn', p.fabric && p.fabric.en)) + fld(t('adm.fabricAr'), inp('fabricAr', p.fabric && p.fabric.ar, 'dir="rtl"')) + '</div>' +
+      '<div class="grid g2">' + fld(t('adm.descEn'), txa('descEn', p.desc && p.desc.en)) + fld(t('adm.descAr'), txa('descAr', p.desc && p.desc.ar, 'dir="rtl"')) + '</div>' + trBar('descEn', 'descAr') +
+      '<div class="grid g2">' + fld(t('adm.fabricEn'), inp('fabricEn', p.fabric && p.fabric.en)) + fld(t('adm.fabricAr'), inp('fabricAr', p.fabric && p.fabric.ar, 'dir="rtl"')) + '</div>' + trBar('fabricEn', 'fabricAr') +
+      '<div class="adm-sec">' + esc(t('adm.prod.packSec')) + '</div>' +
+      '<div class="grid g2">' + fld(t('pcsPerPack'), num('packQty', pq, 'min="1" step="1" required'), t('adm.prod.packQtyHint')) +
+        fld(t('packSizes'), inp('packSizes', p.pack && p.pack.sizes, 'required dir="ltr" placeholder="S-2, M-4, L-4, XL-2"'), t('adm.prod.packSizesHint')) + '</div>' +
+      fld(t('adm.colorsInPack'), '<div class="adm-colors">' + colorsHtml + '</div>', t('adm.prod.colorsHint')) +
       '<div class="adm-sec">' + esc(t('adm.prod.look')) + '</div>' +
       '<div class="adm-media"><div class="adm-preview" data-preview></div><div class="col">' +
         fld(t('adm.prod.art'), sel('art', Object.keys(Art.SHAPES).map(function (k) { return [k, t('adm.art.' + k)]; }), p.art)) +
         '<div class="row row-wrap"><span class="btn btn-sm adm-file">' + icon('upload', 'ico-sm') + esc(t('adm.prod.upload')) + '<input type="file" accept="image/*" data-img></span><button type="button" class="btn btn-sm btn-ghost" data-img-del>' + esc(t('adm.prod.removeImage')) + '</button></div>' +
         '<span class="hint small muted">' + esc(t('adm.prod.imageHint')) + '</span></div></div>' +
-      fld(t('adm.colors'), '<div class="adm-colors">' + colorsHtml + '</div>') +
-      fld(t('adm.sizes'), inp('sizes', (p.sizes || []).join(', '), 'dir="ltr"'), t('adm.prod.sizesHint')) +
       '<div class="adm-sec">' + esc(t('adm.prod.pricing')) + '</div>' +
-      fld(t('adm.prod.tiers'), '<div class="adm-tiers"><div class="adm-tier-head"><span>' + esc(t('adm.prod.fromQty')) + '</span><span>' + esc(t('adm.prod.unitPrice')) + ' (' + esc(t('exVat')) + ')</span><span></span></div><div class="adm-tiers" data-tiers>' + tiers.map(tierRow).join('') + '</div><button type="button" class="btn btn-sm" style="align-self:flex-start" data-tier-add>' + icon('plus', 'ico-sm') + esc(t('adm.prod.addTier')) + '</button></div>', t('adm.prod.tiersHint')) +
-      '<div class="grid g3">' + fld(t('stock'), num('stock', p.stock, 'min="0" step="1" required')) + fld(t('adm.discountPct'), num('pct', d.pct || '', 'min="0" max="90" step="1" placeholder="0"')) + fld(t('adm.endsOn'), '<input class="input" type="date" name="until" value="' + toDateInput(d.until) + '">') + '</div>' +
+      fld(t('adm.prod.tiers'), '<div class="adm-tiers"><div class="adm-tier-head"><span>' + esc(t('adm.prod.fromPacks')) + '</span><span>' + esc(t('adm.pricePiece')) + ' (' + esc(t('exVat')) + ')</span><span></span></div><div class="adm-tiers" data-tiers>' + tiers.map(tierRow).join('') + '</div><button type="button" class="btn btn-sm" style="align-self:flex-start" data-tier-add>' + icon('plus', 'ico-sm') + esc(t('adm.prod.addTier')) + '</button></div>', t('adm.prod.tiersHint')) +
+      '<div class="grid g3">' + fld(t('adm.prod.stockPacks'), num('stock', Catalog.stockPacks(p), 'min="0" step="1" required'), '', 'adm-stockfld') + fld(t('adm.discountPct'), num('pct', d.pct || '', 'min="0" max="90" step="1" placeholder="0"')) + fld(t('adm.endsOn'), '<input class="input" type="date" name="until" value="' + toDateInput(d.until) + '">') + '</div>' +
       '<div class="row row-wrap" style="gap:24px">' + toggle('featured', p.featured, t('adm.prod.featured')) + toggle('active', p.active !== false, t('adm.prod.visible')) + '</div>' +
       '</div>';
 
@@ -575,7 +684,18 @@
           prev.innerHTML = image ? '<img src="' + esc(image) + '" alt="">' : Art.shape($('[name="art"]', m).value, hex);
           $('[data-img-del]', m).classList.toggle('hidden', !image);
         }
-        preview();
+        /* live "= SAR x per pack · from n pcs" under each tier, and the stock in pieces */
+        function packInfo() {
+          var q = Math.round(Number($('[name="packQty"]', m).value)) || 0;
+          $$('[data-tier]', m).forEach(function (r) {
+            var packs = Number($('[data-tmin]', r).value) || 0, pr = Number($('[data-tprice]', r).value) || 0;
+            $('[data-tpack]', r).textContent = q && pr ? t('adm.prod.packPrice', { price: money(Pricing.round(pr * q)), pcs: UI.num(packs * q) }) : '';
+          });
+          var st = Number($('[name="stock"]', m).value) || 0, hint = $('.adm-stockfld .hint', m) || $('.adm-stockfld', m).appendChild(document.createElement('span'));
+          hint.className = 'hint'; hint.textContent = q ? pcsText(st * q) : '';
+        }
+        preview(); packInfo();
+        m.addEventListener('input', function (e) { if (e.target.matches('[data-tmin], [data-tprice], [name="packQty"], [name="stock"]')) packInfo(); if (e.target.classList.contains('adm-draft')) e.target.classList.remove('adm-draft'); });
         m.addEventListener('change', function (e) {
           if (e.target.matches('[name="art"], [name="colors"]')) preview();
           if (e.target.matches('[data-img]') && e.target.files[0]) {
@@ -583,11 +703,21 @@
           }
         });
         m.addEventListener('click', function (e) {
+          var trb = e.target.closest('[data-tr-to]');
+          if (trb) {
+            var bar = trb.closest('[data-tr]'), names = bar.dataset.tr.split(','), to = trb.dataset.trTo;
+            var src = $('[name="' + (to === 'ar' ? names[0] : names[1]) + '"]', m), dst = $('[name="' + (to === 'ar' ? names[1] : names[0]) + '"]', m);
+            if (!src.value.trim()) { fail(t(to === 'ar' ? 'adm.tr.emptyEn' : 'adm.tr.emptyAr')); return; }
+            dst.value = I18n.translate(src.value.trim(), to); dst.classList.add('adm-draft');
+            $('[data-tr-hint]', bar).classList.remove('hidden');
+            return;
+          }
           if (e.target.closest('[data-img-del]')) { image = ''; preview(); }
           if (e.target.closest('[data-tier-add]')) {
             var rows = $$('[data-tier]', m), last = rows[rows.length - 1];
             var lastMin = last ? Number($('[data-tmin]', last).value) || 0 : 0, lastPrice = last ? Number($('[data-tprice]', last).value) || 0 : 0;
             $('[data-tiers]', m).insertAdjacentHTML('beforeend', tierRow({ min: lastMin ? lastMin * 5 : '', price: lastPrice ? Pricing.round(lastPrice * 0.93) : '' }));
+            packInfo();
           }
           var del = e.target.closest('[data-act="tier-del"]');
           if (del) { if ($$('[data-tier]', m).length > 1) del.closest('[data-tier]').remove(); else fail(t('adm.err.oneTier')); }
@@ -598,13 +728,14 @@
         var v = UI.formData(f);
         var sku = v.sku.toUpperCase();
         if (DB.products.some(function (x) { return x.sku.toUpperCase() === sku && x.id !== p.id; })) return fail(t('adm.err.sku'));
+        var q = Math.round(Number(v.packQty));
+        if (!(q >= 1) || q !== Number(v.packQty)) return fail(t('adm.err.packQty'));
+        if (!v.packSizes) return fail(t('adm.err.packSizes'));
         var colors = v.colors || [];
         if (!colors.length) return fail(t('adm.err.colors'));
-        var sizes = v.sizes.split(/[,،]/).map(function (s) { return s.trim(); }).filter(Boolean);
-        if (!sizes.length) return fail(t('adm.err.sizes'));
-        var tl = $$('[data-tier]', m).map(function (r) { return { min: Math.round(Number($('[data-tmin]', r).value)), price: Pricing.round(Number($('[data-tprice]', r).value)) }; });
-        if (tl.some(function (x) { return !(x.min > 0) || !(x.price > 0); })) return fail(t('adm.err.tiers'));
-        tl.sort(function (a, b) { return a.min - b.min; });
+        var tl = $$('[data-tier]', m).map(function (r) { return { packs: Number($('[data-tmin]', r).value), price: Pricing.round(Number($('[data-tprice]', r).value)) }; });
+        if (tl.some(function (x) { return !(x.packs >= 1) || x.packs !== Math.round(x.packs) || !(x.price > 0); })) return fail(t('adm.err.tiers'));
+        tl = tl.map(function (x) { return { min: x.packs * q, price: x.price }; }).sort(function (a, b) { return a.min - b.min; });
         if (tl.some(function (x, i) { return i && x.min === tl[i - 1].min; })) return fail(t('adm.err.tierDup'));
         if (v.pct !== '' && (v.pct < 0 || v.pct > 90)) return fail(t('adm.err.pct'));
         if (v.stock === '' || v.stock < 0) return fail(t('adm.err.stock'));
@@ -614,14 +745,14 @@
           name: { en: v.nameEn, ar: v.nameAr }, desc: { en: v.descEn, ar: v.descAr }, fabric: { en: v.fabricEn, ar: v.fabricAr },
           cat: v.cat, sku: sku, art: v.art, image: image || undefined,
           colors: colors.map(function (k) { var c = DB.COLORS[k]; return { id: k, en: c.en, ar: c.ar, hex: c.hex }; }),
-          sizes: sizes, tiers: tl, price: tl[0].price, moq: tl[0].min, stock: Math.round(v.stock),
+          pack: { qty: q, sizes: v.packSizes }, tiers: tl, price: tl[0].price, moq: tl[0].min, stock: Math.round(v.stock) * q,
           discount: v.pct > 0 ? { pct: v.pct, until: fromDateInput(v.until, true) } : null,
           featured: !!v.featured, active: !!v.active, updatedAt: now
         };
         if (isNew) {
           DB.products.unshift(Object.assign({ id: uid('p'), sellerId: 'platform', status: 'approved', rejectReason: '', sold: 0, createdAt: now, approvedAt: now }, data));
         } else {
-          Object.assign(p, data); if (!image) delete p.image;
+          Object.assign(p, data); if (!image) delete p.image; delete p.sizes;
         }
         close(); commit(isNew ? t('adm.prod.created') : t('saved'));
       } }]
@@ -632,8 +763,14 @@
   function reviewProduct(p) {
     if (!p) return;
     var v = Catalog.vendorById(p.sellerId), vendorOk = p.sellerId === 'platform' || (v && v.status === 'approved');
-    var tiersHtml = '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(t('adm.prod.fromQty')) + '</th><th class="end">' + esc(t('adm.prod.unitPrice')) + '</th></tr></thead><tbody>' +
-      Pricing.tiers(p).map(function (x) { return '<tr><td class="num">' + UI.num(x.min) + (x.max ? '–' + UI.num(x.max) : '+') + ' ' + esc(t('pieces')) + '</td><td class="end num">' + money(x.list) + (x.unit !== x.list ? ' <span class="small muted">→ ' + money(x.unit) + '</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    var pq = Catalog.packQty(p);
+    var tiersHtml = '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(t('adm.prod.fromPacks')) + '</th><th class="end">' + esc(t('adm.pricePiece')) + '</th><th class="end">' + esc(t('adm.pricePack')) + '</th></tr></thead><tbody>' +
+      Pricing.tiers(p).map(function (x) {
+        var range = UI.num(Math.round(x.min / pq)) + (x.max ? '–' + UI.num(Math.floor(x.max / pq)) : '+');
+        return '<tr><td class="num">' + esc(t('packsN', { n: range })) + '<span class="sub">' + esc(pcsText(x.min)) + (x.max ? '–' + UI.num(x.max) : '+') + '</span></td>' +
+          '<td class="end num nowrap">' + money(x.list) + (x.unit !== x.list ? ' <span class="small muted">→ ' + money(x.unit) + '</span>' : '') + '</td>' +
+          '<td class="end num nowrap">' + money(Pricing.round(x.unit * pq)) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
     var body =
       (!vendorOk ? '<div class="notice warn mb-2">' + icon('alert') + '<span>' + esc(t('adm.prod.vendorNotApproved')) + '</span></div>' : '') +
       (p.status === 'rejected' && p.rejectReason ? '<div class="notice danger mb-2">' + icon('x') + '<span>' + esc(t('adm.prod.prevReject')) + ' ' + esc(p.rejectReason) + '</span></div>' : '') +
@@ -643,7 +780,8 @@
           [t('adm.seller'), esc(Catalog.sellerName(p.sellerId)) + (v ? ' ' + UI.vendorStatusBadge(v.status) : '')],
           [t('category'), esc(catName(p.cat))], [t('sku'), '<span class="ltr">' + esc(p.sku) + '</span>'],
           [t('adm.submitted'), esc(UI.dateTime(p.updatedAt || p.createdAt))],
-          [t('stock'), UI.num(p.stock) + ' ' + esc(t('pieces'))], [t('moq'), UI.num(p.moq) + ' ' + esc(t('pieces'))],
+          [t('pack'), packHtml(p)],
+          [t('stock'), esc(packsText(Catalog.stockPacks(p))) + ' <span class="muted small">(' + esc(pcsText(p.stock)) + ')</span>'], [t('moq'), esc(packsText(Catalog.minPacks(p))) + ' <span class="muted small">(' + esc(pcsText(p.moq)) + ')</span>'],
           [t('discount'), Catalog.discountPct(p) ? pct(Catalog.discountPct(p)) + (p.discount.until ? ' · ' + esc(t('adm.until', { date: UI.date(p.discount.until) })) : '') : '']
         ]) + '</div></div>' +
       '<div class="adm-sec">' + esc(t('adm.prod.details')) + '</div>' +
@@ -651,8 +789,9 @@
         [t('adm.fabricEn'), esc(p.fabric && p.fabric.en)], [t('adm.fabricAr'), '<span dir="rtl">' + esc(p.fabric && p.fabric.ar) + '</span>'],
         [t('adm.descEn'), p.desc && p.desc.en ? '<div class="adm-quote">' + esc(p.desc.en) + '</div>' : ''],
         [t('adm.descAr'), p.desc && p.desc.ar ? '<div class="adm-quote" dir="rtl">' + esc(p.desc.ar) + '</div>' : ''],
-        [t('adm.colors'), '<div class="adm-chips">' + (p.colors || []).map(function (c) { return '<span class="badge"><span class="adm-swatch" style="background:' + esc(c.hex) + '"></span>' + esc(L(c)) + '</span>'; }).join('') + '</div>'],
-        [t('adm.sizes'), '<div class="adm-chips">' + (p.sizes || []).map(function (s) { return '<span class="badge ltr">' + esc(s) + '</span>'; }).join('') + '</div>']
+        [t('pcsPerPack'), UI.num(pq)],
+        [t('packSizes'), p.pack && p.pack.sizes ? '<span dir="ltr">' + esc(p.pack.sizes) + '</span>' : ''],
+        [t('adm.colorsInPack'), '<div class="adm-chips">' + (p.colors || []).map(function (c) { return '<span class="badge"><span class="adm-swatch" style="background:' + esc(c.hex) + '"></span>' + esc(L(c)) + '</span>'; }).join('') + '</div>']
       ], 'wide') +
       '<div class="adm-sec">' + esc(t('adm.prod.tiers')) + '</div>' + tiersHtml;
     var acts = [{ label: t('close'), kind: 'ghost' }, { label: t('edit'), onClick: function (close) { close(); productForm(p); } }];
@@ -696,6 +835,23 @@
     on(root, 'click', '[data-tab]', function (b) { st.tab = b.dataset.tab; draw(); });
     actions(root, {});
     draw();
+  }
+
+  /** approve an application (or a rejected vendor): the admin confirms or changes the commission in the same step */
+  function approveVendor(v) {
+    var agreed = v.commission != null ? v.commission : DB.settings.defaultCommission;
+    UI.modal({
+      title: t('adm.ven.approveTitle', { name: L(v.company) }), size: 'sm',
+      body: '<div class="adm-form" data-form><p class="small">' + esc(t('adm.ven.confirm.approved', { name: L(v.company) })) + '</p>' +
+        fld(t('adm.ven.rateForVendor'), num('rate', agreed, 'min="0" max="100" step="0.5" required'), t('adm.ven.approveRateHint', { agreed: pct(agreed), def: pct(DB.settings.defaultCommission) })) + '</div>',
+      actions: [{ label: t('cancel'), kind: 'ghost' }, { label: t('approve'), kind: 'primary', onClick: function (close, m) {
+        var r = UI.formData($('[data-form]', m)).rate;
+        if (r === '' || r < 0 || r > 100) return fail(t('adm.err.pct100'));
+        v.commission = r; v.status = 'approved'; v.decidedAt = Date.now(); v.note = '';
+        var u = userById(v.userId); if (u) u.active = true;
+        close(); commit(t('adm.ven.done.approvedRate', { name: L(v.company), pct: pct(r) }));
+      } }]
+    });
   }
 
   function vendorDecision(v, status, reasonTitle) {
@@ -746,12 +902,12 @@
       '<div class="adm-sec">' + esc(t('adm.ven.bankSec')) + '</div>' +
       kv([[t('adm.bank'), esc(L(v.bank))], [t('iban'), '<span class="ltr">' + esc(v.iban) + '</span>']], 'wide') +
       '<div class="adm-sec">' + esc(t('adm.ven.timeline')) + '</div>' +
-      kv([[t('adm.ven.applied'), esc(UI.dateTime(v.appliedAt))], [t('adm.ven.decided'), v.decidedAt ? esc(UI.dateTime(v.decidedAt)) : ''], [t('adm.ven.login'), u.email ? '<span class="ltr">' + esc(u.email) + '</span>' : '']], 'wide') +
+      kv([[t('adm.ven.applied'), esc(UI.dateTime(v.appliedAt))], [t('adm.ven.terms'), v.agreedAt ? esc(t('adm.ven.termsOn', { date: UI.date(v.agreedAt) })) : ''], [t('adm.ven.decided'), v.decidedAt ? esc(UI.dateTime(v.decidedAt)) : ''], [t('adm.ven.login'), u.email ? '<span class="ltr">' + esc(u.email) + '</span>' : '']], 'wide') +
       '</div>';
 
     var prods = s.products.slice().sort(function (a, b) { return (b.status === 'pending') - (a.status === 'pending'); });
     var prodHtml = table([[t('product')], [t('sku')], [t('adm.priceFrom'), 'end'], [t('stock'), 'end'], [t('status')], ['', 'end']], prods.map(function (p) {
-      return '<tr><td><div class="adm-prod">' + UI.thumb(p) + '<div><div class="strong">' + esc(L(p.name)) + '</div><span class="sub">' + esc(catName(p.cat)) + '</span></div></div></td><td class="ltr">' + esc(p.sku) + '</td><td class="end num nowrap">' + money(Pricing.from(p)) + '</td><td class="end num">' + UI.num(p.stock) + '</td><td>' + prodStatusCell(p) + '</td><td>' + prodActions(p) + '</td></tr>';
+      return '<tr><td><div class="adm-prod">' + UI.thumb(p) + '<div><div class="strong">' + esc(L(p.name)) + '</div><span class="sub">' + esc(catName(p.cat)) + '</span></div></div></td><td class="ltr">' + esc(p.sku) + '</td><td class="end num nowrap">' + money(Pricing.from(p)) + '</td><td class="end num nowrap">' + esc(packsText(Catalog.stockPacks(p))) + '<span class="sub">' + esc(pcsText(p.stock)) + '</span></td><td>' + prodStatusCell(p) + '</td><td>' + prodActions(p) + '</td></tr>';
     }), UI.empty(t('adm.ven.noProducts'), '', 'tag'));
 
     var recent = DB.orders.filter(function (o) { return o.sellerId === v.id; }).sort(function (a, b) { return b.createdAt - a.createdAt; });
@@ -773,18 +929,18 @@
       '</div><div>' + card(t('adm.ven.application'), appHtml) + '</div></div>');
 
     actions(root, Object.assign({}, productActs, {
-      approve: function () { vendorDecision(v, 'approved'); },
+      approve: function () { approveVendor(v); },
       reactivate: function () { vendorDecision(v, 'approved'); },
       reject: function () { vendorDecision(v, 'rejected', t('adm.ven.rejectTitle')); },
       suspend: function () { vendorDecision(v, 'suspended', t('adm.ven.suspendTitle')); },
       commission: function () {
         UI.modal({
           title: t('adm.ven.editCommission'), size: 'sm',
-          body: '<div data-form>' + fld(t('adm.commission') + ' (%)', num('rate', v.commission, 'min="0" max="100" step="0.5" required'), t('adm.ven.commissionHint')) + '</div>',
+          body: '<div data-form>' + fld(t('adm.ven.rateForVendor'), num('rate', v.commission, 'min="0" max="100" step="0.5" required'), t('adm.ven.commissionHint')) + '<p class="small muted mt-2">' + esc(t('adm.ven.defaultIs', { pct: pct(DB.settings.defaultCommission) })) + '</p></div>',
           actions: [{ label: t('cancel'), kind: 'ghost' }, { label: t('save'), kind: 'primary', onClick: function (close, m) {
             var r = UI.formData($('[data-form]', m)).rate;
             if (r === '' || r < 0 || r > 100) return fail(t('adm.err.pct100'));
-            v.commission = r; close(); commit(t('saved'));
+            v.commission = r; close(); commit(t('adm.ven.rateSaved', { pct: pct(r) }));
           } }]
         });
       }
@@ -1158,8 +1314,21 @@
       '</div>' + saveBar('tax');
 
     var payHtml = '<div class="adm-rows">' + s.payments.map(function (p) {
-      return '<div class="adm-rowi">' + icon(p.id === 'bank' ? 'building' : p.id === 'applepay' || p.id === 'stcpay' ? 'phone' : 'card') + '<span class="grow">' + esc(L(p.name)) + (p.id === 'bank' ? '<span class="sub small muted" style="display:block">' + esc(t('adm.set.bankPayHint')) + '</span>' : '') + '</span>' + toggle('', p.active, '', 'data-pay="' + esc(p.id) + '" aria-label="' + esc(L(p.name)) + '"') + '</div>';
+      var hint = p.soon ? t('adm.set.soonHint') : p.id === 'bank' ? t('adm.set.bankPayHint') : '';
+      return '<div class="adm-rowi">' + icon(p.id === 'bank' ? 'building' : p.id === 'applepay' || p.id === 'stcpay' ? 'phone' : p.soon ? 'clock' : 'card') + '<span class="grow">' + esc(L(p.name)) + (p.soon ? ' <span class="badge badge-gold">' + esc(t('comingSoon')) + '</span>' : '') + (hint ? '<span class="sub small muted" style="display:block">' + esc(hint) + '</span>' : '') + '</span>' + toggle('', p.active, '', 'data-pay="' + esc(p.id) + '" aria-label="' + esc(L(p.name)) + '"') + '</div>';
     }).join('') + '</div>';
+
+    var sup = s.support || { hours: {} };
+    var ordersHtml = '<div class="card-pad adm-form" data-sec="orders">' +
+      '<div class="grid g2">' + fld(t('adm.set.acceptHours'), num('acceptHours', s.acceptHours, 'min="1" max="168" step="1" required'), t('adm.set.acceptHoursHint')) +
+        fld(t('adm.set.graceHours'), num('acceptGraceHours', s.acceptGraceHours, 'min="0" max="72" step="1" required'), t('adm.set.graceHoursHint')) + '</div>' +
+      fld(t('adm.set.returnDays'), num('returnDays', s.returnDays, 'min="0" max="60" step="1" required style="max-width:160px"'), t('adm.set.returnDaysHint')) +
+      '</div>' + saveBar('orders');
+    var supportHtml = '<div class="card-pad adm-form" data-sec="support">' +
+      '<div class="grid g2">' + fld(t('adm.set.whatsapp'), inp('whatsapp', sup.whatsapp, 'required dir="ltr" placeholder="+966 5…"')) + fld(t('phone'), inp('phone', sup.phone, 'dir="ltr"')) + '</div>' +
+      fld(t('email'), inp('email', sup.email, 'type="email" dir="ltr"')) +
+      '<div class="grid g2">' + fld(t('adm.set.hoursEn'), inp('hoursEn', sup.hours && sup.hours.en)) + fld(t('adm.set.hoursAr'), inp('hoursAr', sup.hours && sup.hours.ar, 'dir="rtl"')) + '</div>' +
+      '</div>' + saveBar('support');
 
     var delRows = s.delivery.map(function (d) {
       return '<tr><td><span class="strong">' + esc(L(d.name)) + '</span><span class="sub">' + esc(L(d.eta)) + '</span></td><td class="end num nowrap">' + (d.fee ? money(d.fee) : esc(t('free'))) + '</td><td class="end num nowrap">' + (d.freeOver ? money(d.freeOver) : '<span class="muted">—</span>') + '</td>' +
@@ -1182,13 +1351,15 @@
       pageHead(t('adm.set.sub'), '') +
       card(t('adm.set.company'), companyHtml, '<span class="small muted">' + esc(t('adm.set.companyHint')) + '</span>') +
       '<div class="adm-cols">' + card(t('adm.set.tax'), taxHtml) + card(t('adm.set.payments'), payHtml) + '</div>' +
+      '<div class="adm-cols">' + card(t('adm.set.orders'), ordersHtml) + card(t('adm.set.support'), supportHtml, '<span class="small muted">' + esc(t('adm.set.supportHint')) + '</span>') + '</div>' +
       card(t('adm.set.delivery'), table([[t('adm.method')], [t('adm.set.fee'), 'end'], [t('adm.set.freeOver'), 'end'], [t('adm.active')], ['', 'end']], delRows, UI.empty(t('adm.set.noDelivery'), '', 'truck')), '<button type="button" class="btn btn-sm btn-primary" data-act="del-new">' + icon('plus', 'ico-sm') + esc(t('adm.set.addMethod')) + '</button>') +
       '<div class="adm-cols">' + card(t('adm.set.invoice'), invHtml) +
         card(t('categories'), table([[t('name')], [t('products'), 'end'], ['', 'end']], catRows), '<button type="button" class="btn btn-sm btn-primary" data-act="cat-new">' + icon('plus', 'ico-sm') + esc(t('adm.set.addCat')) + '</button>') + '</div>');
 
     on(root, 'change', '[data-pay]', function (x) {
       var p = s.payments.filter(function (k) { return k.id === x.dataset.pay; })[0];
-      if (!x.checked && s.payments.filter(function (k) { return k.active; }).length <= 1) { x.checked = true; return fail(t('adm.err.onePayment')); }
+      /* "coming soon" methods (Tamara) are never usable, so they do not count towards the one-active-method rule */
+      if (!x.checked && !p.soon && s.payments.filter(function (k) { return k.active && !k.soon; }).length <= 1) { x.checked = true; return fail(t('adm.err.onePayment')); }
       p.active = x.checked; commit(t('saved'));
     });
     on(root, 'change', '[data-del-active]', function (x) {
@@ -1209,6 +1380,12 @@
           s.vatRate = Math.round(v.vatRate * 100) / 10000; s.defaultCommission = v.defaultCommission; s.approvalOnEdit = !!v.approvalOnEdit;
         } else if (sec === 'invoice') {
           inv.prefix = v.prefix.toUpperCase(); inv.footer = { en: v.footerEn, ar: v.footerAr }; inv.terms = { en: v.termsEn, ar: v.termsAr };
+        } else if (sec === 'orders') {
+          if (!(v.acceptHours >= 1) || v.acceptGraceHours < 0 || v.returnDays < 0) return fail(t('adm.err.hours'));
+          s.acceptHours = Math.round(v.acceptHours); s.acceptGraceHours = Math.round(v.acceptGraceHours); s.returnDays = Math.round(v.returnDays);
+          Orders.sweep();
+        } else if (sec === 'support') {
+          s.support = { whatsapp: v.whatsapp, phone: v.phone, email: v.email, hours: { en: v.hoursEn, ar: v.hoursAr || v.hoursEn } };
         }
         commit(t('saved'));
       },
@@ -1272,6 +1449,113 @@
   }
 
   /* ======================================================================
+     10b. RETURNS, SUPPORT, NOTIFICATIONS
+     ====================================================================== */
+  function screenReturns(el) {
+    var st = S.returns;
+    var all = DB.orders.filter(function (o) { return !!o.returnReq; }).sort(function (a, b) {
+      return ((b.returnReq.status === 'requested') - (a.returnReq.status === 'requested')) || (b.returnReq.at - a.returnReq.at);
+    });
+    var open = all.filter(function (o) { return o.returnReq.status === 'requested'; });
+    var shown = st.tab === 'open' ? open : all;
+    var rows = shown.map(function (o) {
+      var r = o.returnReq;
+      return '<tr><td class="nowrap"><a class="strong" style="color:var(--brand)" href="#/orders/' + esc(o.id) + '">' + esc(o.id) + '</a><span class="sub">' + esc(UI.date(o.createdAt)) + ' · ' + money(o.total) + '</span></td>' +
+        '<td>' + esc(buyerName(o)) + (o.buyer && o.buyer.company ? '<span class="sub">' + esc(o.buyer.company) + '</span>' : '') + '</td>' +
+        '<td class="adm-sellercol">' + sellerCell(o.sellerId) + '</td>' +
+        '<td><span class="strong">' + esc(t('rreason.' + r.reason)) + '</span>' + (r.note ? '<span class="sub adm-note">' + esc(r.note) + '</span>' : '') + '</td>' +
+        '<td class="nowrap">' + esc(UI.dateTime(r.at)) + '</td>' +
+        '<td>' + rrBadge(r.status) + (r.reply ? '<span class="sub adm-note">' + esc(r.reply) + '</span>' : '') + '</td>' +
+        '<td>' + (r.status === 'requested' ? '<div class="adm-acts"><button type="button" class="btn btn-sm btn-danger" data-act="ret-no" data-id="' + esc(o.id) + '">' + esc(t('adm.ret.decline')) + '</button><button type="button" class="btn btn-sm btn-primary" data-act="ret-yes" data-id="' + esc(o.id) + '">' + esc(t('adm.ret.approve')) + '</button></div>' : '') + '</td></tr>';
+    });
+    var root = mount(el,
+      pageHead(t('adm.ret.sub', { days: DB.settings.returnDays }), '<a class="btn" href="index.html#/info/returns" target="_blank" rel="noopener">' + icon('external') + esc(t('returnPolicy')) + '</a>') +
+      '<div class="card">' + tabs([{ id: 'open', label: t('adm.ret.open'), count: open.length }, { id: 'all', label: t('all'), count: all.length }], st.tab) +
+      table([[t('order')], [t('customer')], [t('adm.seller')], [t('adm.ret.reason')], [t('adm.ret.requested')], [t('status')], ['', 'end']], rows,
+        UI.empty(st.tab === 'open' ? t('adm.ret.noneOpen') : t('adm.ret.none'), t('adm.ret.noneText'), 'refresh')) + '</div>');
+    on(root, 'click', '[data-tab]', function (b) { st.tab = b.dataset.tab; Router.refresh(); });
+    actions(root, returnActs);
+  }
+
+  var ROLE_KEY = { customer: 'adm.role.customer', vendor: 'adm.role.vendor', guest: 'adm.role.guest' };
+  function screenSupport(el) {
+    var st = S.support;
+    var all = Support.list().sort(function (a, b) { return ((b.status === 'open') - (a.status === 'open')) || (b.at - a.at); });
+    var open = all.filter(function (x) { return x.status === 'open'; });
+    var shown = st.tab === 'open' ? open : all;
+    var items = shown.map(function (tk) {
+      var o = tk.orderId && Orders.byId(tk.orderId), vendorName = tk.role === 'vendor' ? (function () { var u = userById(tk.userId), v = u && Catalog.vendorById(u.vendorId); return v ? L(v.company) : ''; })() : '';
+      return '<li class="adm-ticket ' + (tk.status === 'open' ? 'open' : '') + '">' +
+        '<div class="row between row-wrap" style="gap:8px"><div class="strong">' + esc(tk.subject || '—') + '</div><div class="row" style="gap:6px"><span class="badge ltr">' + esc(tk.id) + '</span><span class="badge ' + (tk.status === 'open' ? 'badge-warn' : 'badge-ok') + '">' + esc(t('tk.' + tk.status)) + '</span></div></div>' +
+        '<div class="small muted mt-1">' + icon('user', 'ico-sm') + ' ' + esc(tk.name || '—') + ' · ' + esc(t(ROLE_KEY[tk.role] || 'adm.role.guest')) + (vendorName ? ' (' + esc(vendorName) + ')' : '') +
+          (tk.contact ? ' · <span class="ltr">' + esc(tk.contact) + '</span>' : '') + ' · ' + esc(UI.dateTime(tk.at)) +
+          (tk.orderId ? ' · ' + (o ? '<a style="color:var(--brand)" href="#/orders/' + esc(tk.orderId) + '">' + esc(t('order')) + ' ' + esc(tk.orderId) + '</a>' : esc(t('order')) + ' ' + esc(tk.orderId)) : '') + '</div>' +
+        '<div class="adm-quote mt-2">' + esc(tk.message) + '</div>' +
+        (tk.reply ? '<div class="adm-reply mt-2"><div class="xs muted">' + esc(t('adm.sup.yourReply')) + (tk.repliedAt ? ' · ' + esc(UI.dateTime(tk.repliedAt)) : '') + '</div>' + esc(tk.reply) + '</div>' : '') +
+        '<div class="row row-wrap mt-2" style="gap:8px">' +
+          '<button type="button" class="btn btn-sm btn-primary" data-act="reply" data-id="' + esc(tk.id) + '">' + icon('edit', 'ico-sm') + esc(tk.reply ? t('adm.sup.replyAgain') : t('adm.sup.reply')) + '</button>' +
+          (tk.status === 'open' ? '<button type="button" class="btn btn-sm" data-act="close-tk" data-id="' + esc(tk.id) + '">' + icon('check', 'ico-sm') + esc(t('adm.sup.close')) + '</button>' : '') +
+          (tk.contact && tk.contact.indexOf('@') < 0 ? '<a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="https://wa.me/' + esc(String(tk.contact).replace(/[^0-9]/g, '')) + '">' + icon('phone', 'ico-sm') + 'WhatsApp</a>' : '') +
+        '</div></li>';
+    });
+    var root = mount(el,
+      pageHead(t('adm.sup.sub'), '') +
+      '<div class="card">' + tabs([{ id: 'open', label: t('adm.sup.open'), count: open.length }, { id: 'all', label: t('all'), count: all.length }], st.tab) +
+      (items.length ? '<ul class="adm-tickets">' + items.join('') + '</ul>' : UI.empty(st.tab === 'open' ? t('adm.sup.noneOpen') : t('adm.sup.none'), '', 'phone')) + '</div>');
+    on(root, 'click', '[data-tab]', function (b) { st.tab = b.dataset.tab; Router.refresh(); });
+    actions(root, {
+      reply: function (b) {
+        var tk = Support.byId(b.dataset.id);
+        UI.modal({
+          title: t('adm.sup.replyTo', { id: tk.id }),
+          body: '<div class="adm-form" data-form><div class="adm-quote">' + esc(tk.message) + '</div>' +
+            fld(t('adm.sup.replyLabel'), txa('reply', tk.reply, 'rows="4" required')) + toggle('close', true, t('adm.sup.closeToo')) +
+            '<p class="small muted">' + esc(t('adm.sup.replyHint')) + '</p></div>',
+          actions: [{ label: t('cancel'), kind: 'ghost' }, { label: t('adm.sup.send'), kind: 'primary', onClick: function (close, m) {
+            var f = $('[data-form]', m); if (!UI.validate(f)) return;
+            var v = UI.formData(f); if (!v.reply) return fail(t('required'));
+            Support.reply(tk.id, v.reply, !!v.close); close(); commit(t(v.close ? 'adm.sup.sentClosed' : 'adm.sup.sent'));
+          } }]
+        });
+      },
+      'close-tk': function (b) { Support.reply(b.dataset.id, '', true); commit(t('adm.sup.closed')); }
+    });
+  }
+
+  /** where a notification leads: its order, or the screen for its type */
+  function ntfHref(n) {
+    if (/^ticket\./.test(n.type)) return '#/support';
+    if (n.type === 'vendor.new') return '#/vendors?status=pending';
+    if (n.orderId) return '#/orders/' + encodeURIComponent(n.orderId);
+    if (/^return\./.test(n.type)) return '#/returns';
+    return '';
+  }
+  function ntfIcon(n) { return /^ticket/.test(n.type) ? 'phone' : /^return/.test(n.type) ? 'refresh' : n.type === 'vendor.new' ? 'store' : /late|expired|rejected/.test(n.type) ? 'alert' : 'box'; }
+  function ntfList(list) {
+    return '<ul class="adm-ntf">' + list.map(function (n) {
+      var href = ntfHref(n);
+      return '<li class="' + (n.read ? '' : 'unread') + '"><' + (href ? 'a href="' + href + '"' : 'div') + ' class="adm-ntf-i"><span class="ic ' + (/late|expired|rejected/.test(n.type) ? 'danger' : '') + '">' + icon(ntfIcon(n), 'ico-sm') + '</span>' +
+        '<span class="grow"><span class="txt">' + esc(Notify.text(n)) + '</span><span class="xs muted">' + esc(UI.dateTime(n.at)) + '</span></span>' + (href ? icon('chevronRight', 'ico-sm') : '') + '</' + (href ? 'a' : 'div') + '></li>';
+    }).join('') + '</ul>';
+  }
+  function screenNotifications(el) {
+    var list = Notify.list('admin').slice().sort(function (a, b) { return b.at - a.at; });
+    mount(el, pageHead(t('ntf.channels'), '') +
+      card(t('ntf.title'), list.length ? ntfList(list) : UI.empty(t('ntf.empty'), '', 'bell')));
+    /* viewed = read (the list above still shows which ones were new) */
+    if (Notify.unread('admin')) Notify.markRead('admin');
+  }
+  /** bell with the unread count in the top bar (core draws the bar on every route change, so it is re-added after each screen) */
+  function topBell() {
+    var top = document.getElementById('dashTop'); if (!top || top.querySelector('.adm-bell')) return;
+    var n = Notify.unread('admin'), a = document.createElement('a');
+    a.className = 'btn btn-ghost btn-icon adm-bell'; a.href = '#/notifications';
+    a.title = t('ntf.title'); a.setAttribute('aria-label', t('ntf.title') + (n ? ' (' + n + ')' : ''));
+    a.innerHTML = icon('bell') + (n ? '<span class="adm-bell-n">' + (n > 99 ? '99+' : n) + '</span>' : '');
+    var lang = top.querySelector('.lang'); top.insertBefore(a, lang || null);
+  }
+
+  /* ======================================================================
      11. TRANSLATIONS (adm.* — core keys are reused where they exist)
      ====================================================================== */
   I18n.add({
@@ -1279,7 +1563,7 @@
       'adm.sec.sales': 'Sales', 'adm.sec.catalog': 'Catalog', 'adm.sec.growth': 'Marketing', 'adm.sec.finance': 'Finance', 'adm.sec.system': 'System',
       'adm.active': 'Active', 'adm.disabled': 'Disabled', 'adm.expired': 'Expired',
       'adm.allSellers': 'All sellers', 'adm.allCategories': 'All categories', 'adm.allPayments': 'All payments',
-      'adm.own': 'Own stock', 'adm.seller': 'Seller', 'adm.code': 'Code', 'adm.bank': 'Bank', 'adm.colors': 'Colors', 'adm.sizes': 'Sizes',
+      'adm.own': 'Own stock', 'adm.seller': 'Seller', 'adm.code': 'Code', 'adm.bank': 'Bank', 'adm.colors': 'Colours',
       'adm.commission': 'Commission', 'adm.rate': 'Rate', 'adm.goods': 'Goods value', 'adm.goodsNet': 'excl. VAT, after discounts', 'adm.inclVat': 'incl. VAT',
       'adm.items': 'Items', 'adm.nItems': '{n} items', 'adm.nOrders': '{n} orders', 'adm.units': 'Units', 'adm.sales': 'Sales',
       'adm.method': 'Method', 'adm.payment': 'Payment', 'adm.payout': 'Payout', 'adm.tracking': 'Tracking number', 'adm.type': 'Type',
@@ -1294,7 +1578,7 @@
       'adm.kpi.sales': 'Total sales', 'adm.kpi.units': 'Units sold', 'adm.kpi.revenue': 'Platform revenue', 'adm.kpi.revenueHint': 'Own goods + vendor commission', 'adm.kpi.aov': 'Average order value',
       'adm.dash.salesChart': 'Sales', 'adm.dash.recent': 'Recent orders', 'adm.dash.attention': 'Needs attention', 'adm.dash.split': 'Own vs. vendor sales', 'adm.dash.top': 'Top products',
       'adm.dash.ownSales': 'Jumla own stock', 'adm.dash.vendorSales': 'Partner vendors', 'adm.dash.commissionEarned': 'commission', 'adm.dash.goodsNote': 'Goods value excluding VAT and delivery, after discounts.',
-      'adm.attn.vendors': 'Vendor applications to review', 'adm.attn.products': 'Products awaiting approval', 'adm.attn.orders': 'New orders to confirm', 'adm.attn.bank': 'Bank transfers awaiting confirmation', 'adm.attn.stock': 'Own products low or out of stock', 'adm.attn.none': 'All caught up. Nothing needs your attention.',
+      'adm.attn.vendors': 'Vendor applications to review', 'adm.attn.products': 'Products awaiting approval', 'adm.attn.orders': 'New own-stock orders to confirm', 'adm.attn.bank': 'Bank transfers awaiting confirmation', 'adm.attn.stock': 'Own products low or out of stock', 'adm.attn.none': 'All caught up. Nothing needs your attention.',
 
       'adm.orders.sub': 'Track, fulfil and invoice every order on the platform.', 'adm.orders.searchPh': 'Order no., customer or company', 'adm.orders.empty': 'No orders yet',
       'adm.order.current': 'Current status', 'adm.order.final': 'This order is closed. No further status changes are possible.', 'adm.order.status': 'Order status',
@@ -1312,9 +1596,9 @@
       'adm.prod.sellerInactive': 'Seller not active', 'adm.prod.tiersN': '{n} price tiers', 'adm.prod.basePrice': 'Base price',
       'adm.prod.scaleHint': 'Higher quantity tiers are adjusted by the same ratio.', 'adm.prod.newNote': 'This product is sold by Jumla from its own stock and goes live immediately.',
       'adm.prod.vendorEditNote': 'Vendor product supplied by {seller}. Your changes apply immediately without re-approval.',
-      'adm.prod.basics': 'Basic details', 'adm.prod.look': 'Image & variants', 'adm.prod.pricing': 'Pricing & stock', 'adm.prod.details': 'Product details',
-      'adm.prod.art': 'Illustration style', 'adm.prod.upload': 'Upload photo', 'adm.prod.removeImage': 'Remove photo', 'adm.prod.imageHint': 'Optional. Without a photo the illustration is shown in the first selected color.',
-      'adm.prod.sizesHint': 'Separate sizes with commas, e.g. S, M, L, XL', 'adm.prod.tiers': 'Quantity price tiers', 'adm.prod.tiersHint': 'The first tier sets the minimum order quantity (MOQ) and the base price.',
+      'adm.prod.basics': 'Basic details', 'adm.prod.look': 'Image', 'adm.prod.pricing': 'Pricing & stock', 'adm.prod.details': 'Product details',
+      'adm.prod.art': 'Illustration style', 'adm.prod.upload': 'Upload photo', 'adm.prod.removeImage': 'Remove photo', 'adm.prod.imageHint': 'Optional. Without a photo the illustration is shown in the first selected colour.',
+      'adm.prod.tiers': 'Quantity price tiers', 'adm.prod.tiersHint': 'Quantities are in packs, prices per piece. The first tier sets the minimum order and the base price.',
       'adm.prod.fromQty': 'From quantity', 'adm.prod.unitPrice': 'Unit price', 'adm.prod.addTier': 'Add tier', 'adm.prod.featured': 'Featured on the home page', 'adm.prod.visible': 'Visible in the store',
       'adm.prod.vendorNotApproved': 'This vendor is not approved yet. The product will only appear once the vendor account is approved.', 'adm.prod.prevReject': 'Previously rejected:',
       'adm.art.tshirt': 'T-shirt / shirt', 'adm.art.thobe': 'Thobe', 'adm.art.abaya': 'Abaya', 'adm.art.hoodie': 'Hoodie / jacket', 'adm.art.pants': 'Trousers', 'adm.art.dress': 'Dress', 'adm.art.shoe': 'Footwear', 'adm.art.bag': 'Bag', 'adm.art.cap': 'Cap', 'adm.art.scarf': 'Shemagh / ghutra',
@@ -1363,7 +1647,7 @@
       'adm.set.sub': 'Company details, tax, delivery, payments and catalog structure.', 'adm.set.company': 'Company legal details', 'adm.set.companyHint': 'Printed on every invoice',
       'adm.set.legalEn': 'Legal name (English)', 'adm.set.legalAr': 'Legal name (Arabic)', 'adm.set.vatHint': '15 digits, starts and ends with 3.', 'adm.set.addressEn': 'Address (English)', 'adm.set.addressAr': 'Address (Arabic)',
       'adm.set.bankEn': 'Bank (English)', 'adm.set.bankAr': 'Bank (Arabic)',
-      'adm.set.tax': 'Tax & commission', 'adm.set.vatRate': 'VAT rate (%)', 'adm.set.vatRateHint': 'Applied to new orders.', 'adm.set.commission': 'Default vendor commission (%)', 'adm.set.commissionHint': 'Applied to newly approved vendors.',
+      'adm.set.tax': 'Tax & commission', 'adm.set.vatRate': 'VAT rate (%)', 'adm.set.vatRateHint': 'Applied to new orders.', 'adm.set.commission': 'Default vendor commission (%)', 'adm.set.commissionHint': 'Suggested for new vendors. You can set each vendor\u2019s own rate when approving them or later on the vendor page.',
       'adm.set.approvalOnEdit': 'Vendor edits require re-approval', 'adm.set.approvalOnEditHint': 'When on, a live vendor product goes back to “Pending approval” whenever the vendor changes it.',
       'adm.set.payments': 'Payment methods', 'adm.set.bankPayHint': 'Orders stay “Awaiting payment” until you confirm the transfer.',
       'adm.set.delivery': 'Delivery methods', 'adm.set.fee': 'Fee', 'adm.set.freeOver': 'Free over', 'adm.set.freeOverHint': 'Order subtotal for free delivery. Leave empty to always charge.', 'adm.set.etaEn': 'Delivery time (English)', 'adm.set.etaAr': 'Delivery time (Arabic)',
@@ -1372,16 +1656,51 @@
       'adm.set.addCat': 'Add category', 'adm.set.editCat': 'Edit category', 'adm.set.catArt': 'Icon', 'adm.set.catInUse': 'Has products — cannot be deleted', 'adm.set.deleteCatQ': 'Delete category "{name}"?',
 
       'adm.err.price': 'Enter a valid amount', 'adm.err.pct': 'Discount must be between 0 and 90%', 'adm.err.pct100': 'Enter a percentage between 0 and 100', 'adm.err.sku': 'This SKU is already used by another product',
-      'adm.err.colors': 'Select at least one color', 'adm.err.sizes': 'Enter at least one size', 'adm.err.tiers': 'Each price tier needs a quantity and a price', 'adm.err.tierDup': 'Two tiers have the same quantity',
+      'adm.err.colors': 'Select at least one colour in the pack', 'adm.err.tiers': 'Each price tier needs a quantity and a price', 'adm.err.tierDup': 'Two tiers have the same quantity',
       'adm.err.oneTier': 'At least one price tier is required', 'adm.err.stock': 'Enter the stock quantity', 'adm.err.image': 'Could not read this image', 'adm.err.code': 'Use 3–24 letters or numbers, without spaces',
       'adm.err.codeUsed': 'This code already exists', 'adm.err.value': 'Enter a valid value (percentage up to 90%)', 'adm.err.vat': 'The VAT number must be 15 digits starting and ending with 3',
-      'adm.err.onePayment': 'At least one payment method must stay active', 'adm.err.oneDelivery': 'At least one delivery method must stay active', 'adm.err.catDup': 'A category with this name already exists'
+      'adm.err.onePayment': 'At least one payment method must stay active', 'adm.err.oneDelivery': 'At least one delivery method must stay active', 'adm.err.catDup': 'A category with this name already exists',
+      'adm.pieces': 'Pieces', 'adm.pricePiece': 'Price per piece', 'adm.pricePack': 'Price per pack', 'adm.colorsInPack': 'Colours in the pack', 'adm.nav.returns': 'Returns',
+      'adm.acc.tab': 'Waiting for vendor', 'adm.acc.waitShort': 'Waiting for vendor', 'adm.acc.lateShort': 'Late · reminder sent', 'adm.acc.cancelIn': 'Auto-cancel · {left}',
+      'adm.acc.waitTitle': 'Waiting for {name} to accept this order',
+      'adm.acc.waitText': 'The vendor must accept or reject by {date} ({left}). After that a reminder is sent, and the order is cancelled and refunded automatically {grace} h later if there is still no answer.',
+      'adm.acc.lateTitle': 'Not accepted in time — reminder sent to the vendor',
+      'adm.acc.lateText': 'Reminder sent {date}. If the vendor still does not respond, the order is cancelled and refunded automatically at {at} ({left}).',
+      'adm.acc.adminCan': 'You can confirm the order on the vendor\u2019s behalf or cancel it yourself (Order status).',
+      'adm.acc.demo': 'Demo: skip ahead in time', 'adm.acc.demoHint': 'Demo only — jumps this order to its next step: first the reminder, then the automatic cancellation.',
+      'adm.acc.ffReminder': 'Demo: the acceptance time has passed — reminder sent', 'adm.acc.ffCancelled': 'Demo: no answer — the order was cancelled automatically',
+      'adm.acc.reminderSent': 'Reminder sent to the vendor', 'adm.acc.vendorReason': 'Vendor\u2019s reason:', 'adm.acc.refundNote': 'Stock was put back and any payment refunded. The buyer only sees that the order could not be fulfilled.',
+      'adm.ret.request': 'Return request', 'adm.ret.reason': 'Reason', 'adm.ret.note': 'Buyer\u2019s note', 'adm.ret.requested': 'Requested', 'adm.ret.decided': 'Decided', 'adm.ret.reply': 'Reply to buyer',
+      'adm.ret.approveNote': 'Approving marks the order as returned, puts the stock back and refunds the payment.',
+      'adm.ret.approve': 'Approve return', 'adm.ret.decline': 'Decline', 'adm.ret.approveTitle': 'Approve return · {id}', 'adm.ret.declineTitle': 'Decline return · {id}',
+      'adm.ret.replyLabel': 'Message to the buyer (optional)', 'adm.ret.replyPhYes': 'e.g. Our courier will collect the goods within 2 days.', 'adm.ret.replyPhNo': 'e.g. The goods were used — returns must be unused and in their packs.',
+      'adm.ret.approved': 'Return for {id} approved — order marked as returned', 'adm.ret.declined': 'Return for {id} declined',
+      'adm.ret.sub': 'Buyers can request a return within {days} days of delivery. You decide.', 'adm.ret.open': 'Open requests',
+      'adm.ret.noneOpen': 'No open return requests', 'adm.ret.none': 'No return requests yet', 'adm.ret.noneText': 'Requests appear here when a buyer asks to return a delivered order.',
+      'adm.prod.stockPacks': 'Stock (packs)', 'adm.prod.fromPacks': 'From (packs)', 'adm.prod.packSec': 'Pack (sold as packed)',
+      'adm.prod.packQtyHint': 'Buyers order whole packs only, e.g. 6 or 12.', 'adm.prod.packSizesHint': 'Free text, e.g. S-2, M-4, L-4, XL-2', 'adm.prod.colorsHint': 'Information only — buyers do not choose a colour. The first one colours the illustration.',
+      'adm.prod.packPrice': '= {price} per pack · {pcs} pcs',
+      'adm.tr.toAr': 'English → Arabic', 'adm.tr.toEn': 'Arabic → English', 'adm.tr.draft': 'Draft — please review', 'adm.tr.emptyEn': 'Type the English text first', 'adm.tr.emptyAr': 'Type the Arabic text first',
+      'adm.err.packQty': 'Enter the number of pieces per pack (whole number, 1 or more)', 'adm.err.packSizes': 'Enter the sizes in the pack', 'adm.err.hours': 'Enter valid numbers of hours and days',
+      'adm.ven.approveTitle': 'Approve {name}', 'adm.ven.rateForVendor': 'Commission for this vendor (%)', 'adm.ven.approveRateHint': 'The vendor accepted {agreed} at sign-up (default {def}). Change it if you agreed a different rate. Applies to new orders only.',
+      'adm.ven.done.approvedRate': '{name} approved · commission {pct}', 'adm.ven.terms': 'Vendor terms', 'adm.ven.termsOn': 'Accepted on {date}', 'adm.ven.defaultIs': 'The default for new vendors is {pct} (Settings).', 'adm.ven.rateSaved': 'Commission set to {pct} — applies to new orders',
+      'adm.set.soonHint': 'Shown at checkout as “Coming soon”. Cannot be selected yet and does not count as an active method.',
+      'adm.set.orders': 'Vendor acceptance & returns', 'adm.set.acceptHours': 'Time for the vendor to accept (hours)', 'adm.set.acceptHoursHint': 'A reminder is sent when this time has passed.',
+      'adm.set.graceHours': 'Extra time after the reminder (hours)', 'adm.set.graceHoursHint': 'Then the order is cancelled and refunded automatically.',
+      'adm.set.returnDays': 'Return window (days after delivery)', 'adm.set.returnDaysHint': 'Buyers can request a return within this time.',
+      'adm.set.support': 'Support contact', 'adm.set.supportHint': 'Shown to buyers and vendors on the help page', 'adm.set.whatsapp': 'WhatsApp number', 'adm.set.hoursEn': 'Opening hours (English)', 'adm.set.hoursAr': 'Opening hours (Arabic)',
+      'adm.attn.late': 'Vendor orders late — reminder sent', 'adm.attn.waiting': 'Vendor orders waiting for acceptance', 'adm.attn.returns': 'Return requests to decide', 'adm.attn.tickets': 'Open support requests',
+      'adm.role.customer': 'Buyer', 'adm.role.vendor': 'Vendor', 'adm.role.guest': 'Visitor',
+      'adm.sup.sub': 'Help requests from buyers and vendors. All support is handled by the platform.', 'adm.sup.open': 'Open', 'adm.sup.noneOpen': 'No open support requests', 'adm.sup.none': 'No support requests yet',
+      'adm.sup.yourReply': 'Our reply', 'adm.sup.reply': 'Reply', 'adm.sup.replyAgain': 'Edit reply', 'adm.sup.close': 'Close', 'adm.sup.replyTo': 'Reply to {id}', 'adm.sup.replyLabel': 'Your reply',
+      'adm.sup.closeToo': 'Close the request after replying', 'adm.sup.replyHint': 'The sender sees the reply in their account and gets a notification.', 'adm.sup.send': 'Send reply',
+      'adm.sup.sent': 'Reply sent', 'adm.sup.sentClosed': 'Reply sent and request closed', 'adm.sup.closed': 'Request closed'
     },
     ar: {
       'adm.sec.sales': 'المبيعات', 'adm.sec.catalog': 'الكتالوج', 'adm.sec.growth': 'التسويق', 'adm.sec.finance': 'المالية', 'adm.sec.system': 'النظام',
       'adm.active': 'مفعّل', 'adm.disabled': 'معطّل', 'adm.expired': 'منتهي',
       'adm.allSellers': 'جميع البائعين', 'adm.allCategories': 'جميع الأقسام', 'adm.allPayments': 'جميع حالات الدفع',
-      'adm.own': 'مخزون جملة', 'adm.seller': 'البائع', 'adm.code': 'الرمز', 'adm.bank': 'البنك', 'adm.colors': 'الألوان', 'adm.sizes': 'المقاسات',
+      'adm.own': 'مخزون جملة', 'adm.seller': 'البائع', 'adm.code': 'الرمز', 'adm.bank': 'البنك', 'adm.colors': 'الألوان',
       'adm.commission': 'العمولة', 'adm.rate': 'النسبة', 'adm.goods': 'قيمة البضاعة', 'adm.goodsNet': 'غير شامل الضريبة وبعد الخصم', 'adm.inclVat': 'شامل الضريبة',
       'adm.items': 'الأصناف', 'adm.nItems': '{n} أصناف', 'adm.nOrders': '{n} طلبات', 'adm.units': 'القطع', 'adm.sales': 'المبيعات',
       'adm.method': 'الطريقة', 'adm.payment': 'الدفع', 'adm.payout': 'التحويل للمورد', 'adm.tracking': 'رقم التتبع', 'adm.type': 'النوع',
@@ -1396,7 +1715,7 @@
       'adm.kpi.sales': 'إجمالي المبيعات', 'adm.kpi.units': 'القطع المباعة', 'adm.kpi.revenue': 'إيرادات المنصة', 'adm.kpi.revenueHint': 'مبيعات جملة المباشرة + عمولة الموردين', 'adm.kpi.aov': 'متوسط قيمة الطلب',
       'adm.dash.salesChart': 'المبيعات', 'adm.dash.recent': 'أحدث الطلبات', 'adm.dash.attention': 'بحاجة إلى إجراء', 'adm.dash.split': 'مبيعات جملة مقابل الموردين', 'adm.dash.top': 'المنتجات الأكثر مبيعاً',
       'adm.dash.ownSales': 'مخزون جملة', 'adm.dash.vendorSales': 'الموردون الشركاء', 'adm.dash.commissionEarned': 'العمولة', 'adm.dash.goodsNote': 'قيمة البضاعة غير شاملة الضريبة والتوصيل، بعد الخصم.',
-      'adm.attn.vendors': 'طلبات انضمام موردين للمراجعة', 'adm.attn.products': 'منتجات بانتظار الموافقة', 'adm.attn.orders': 'طلبات جديدة بانتظار التأكيد', 'adm.attn.bank': 'تحويلات بنكية بانتظار التأكيد', 'adm.attn.stock': 'منتجات جملة منخفضة أو نافدة', 'adm.attn.none': 'لا توجد مهام معلّقة حالياً.',
+      'adm.attn.vendors': 'طلبات انضمام موردين للمراجعة', 'adm.attn.products': 'منتجات بانتظار الموافقة', 'adm.attn.orders': 'طلبات جديدة من مخزون جملة بانتظار التأكيد', 'adm.attn.bank': 'تحويلات بنكية بانتظار التأكيد', 'adm.attn.stock': 'منتجات جملة منخفضة أو نافدة', 'adm.attn.none': 'لا توجد مهام معلّقة حالياً.',
 
       'adm.orders.sub': 'تابع جميع الطلبات وجهّزها وأصدر فواتيرها.', 'adm.orders.searchPh': 'رقم الطلب أو العميل أو المنشأة', 'adm.orders.empty': 'لا توجد طلبات بعد',
       'adm.order.current': 'الحالة الحالية', 'adm.order.final': 'هذا الطلب مغلق ولا يمكن تغيير حالته.', 'adm.order.status': 'حالة الطلب',
@@ -1414,9 +1733,9 @@
       'adm.prod.sellerInactive': 'البائع غير نشط', 'adm.prod.tiersN': '{n} شرائح سعرية', 'adm.prod.basePrice': 'السعر الأساسي',
       'adm.prod.scaleHint': 'تُعدَّل أسعار شرائح الكميات الأكبر بالنسبة نفسها.', 'adm.prod.newNote': 'يُباع هذا المنتج من مخزون جملة مباشرة ويُعرض فور حفظه.',
       'adm.prod.vendorEditNote': 'منتج مقدَّم من {seller}. تُطبَّق تعديلاتك فوراً دون الحاجة لموافقة جديدة.',
-      'adm.prod.basics': 'البيانات الأساسية', 'adm.prod.look': 'الصورة والخيارات', 'adm.prod.pricing': 'التسعير والمخزون', 'adm.prod.details': 'تفاصيل المنتج',
+      'adm.prod.basics': 'البيانات الأساسية', 'adm.prod.look': 'الصورة', 'adm.prod.pricing': 'التسعير والمخزون', 'adm.prod.details': 'تفاصيل المنتج',
       'adm.prod.art': 'نمط الرسم التوضيحي', 'adm.prod.upload': 'رفع صورة', 'adm.prod.removeImage': 'إزالة الصورة', 'adm.prod.imageHint': 'اختياري. عند عدم وجود صورة يظهر رسم توضيحي باللون الأول المختار.',
-      'adm.prod.sizesHint': 'افصل بين المقاسات بفاصلة، مثل: S, M, L, XL', 'adm.prod.tiers': 'شرائح الأسعار حسب الكمية', 'adm.prod.tiersHint': 'الشريحة الأولى تحدد الحد الأدنى للطلب والسعر الأساسي.',
+      'adm.prod.tiers': 'شرائح الأسعار حسب الكمية', 'adm.prod.tiersHint': 'الكميات بالعبوات والأسعار للقطعة. الشريحة الأولى تحدد الحد الأدنى للطلب والسعر الأساسي.',
       'adm.prod.fromQty': 'من كمية', 'adm.prod.unitPrice': 'سعر الوحدة', 'adm.prod.addTier': 'إضافة شريحة', 'adm.prod.featured': 'مميز في الصفحة الرئيسية', 'adm.prod.visible': 'معروض في المتجر',
       'adm.prod.vendorNotApproved': 'لم تتم الموافقة على هذا المورد بعد. لن يظهر المنتج إلا بعد اعتماد حساب المورد.', 'adm.prod.prevReject': 'سبب الرفض السابق:',
       'adm.art.tshirt': 'تيشيرت / قميص', 'adm.art.thobe': 'ثوب', 'adm.art.abaya': 'عباءة', 'adm.art.hoodie': 'هودي / جاكيت', 'adm.art.pants': 'بنطال', 'adm.art.dress': 'فستان', 'adm.art.shoe': 'حذاء', 'adm.art.bag': 'حقيبة', 'adm.art.cap': 'قبعة', 'adm.art.scarf': 'شماغ / غترة',
@@ -1465,7 +1784,7 @@
       'adm.set.sub': 'بيانات المنشأة والضريبة والتوصيل والدفع وتنظيم الأقسام.', 'adm.set.company': 'البيانات النظامية للمنشأة', 'adm.set.companyHint': 'تظهر في جميع الفواتير',
       'adm.set.legalEn': 'الاسم النظامي (بالإنجليزية)', 'adm.set.legalAr': 'الاسم النظامي (بالعربية)', 'adm.set.vatHint': '١٥ رقماً، يبدأ وينتهي بالرقم ٣.', 'adm.set.addressEn': 'العنوان (بالإنجليزية)', 'adm.set.addressAr': 'العنوان (بالعربية)',
       'adm.set.bankEn': 'البنك (بالإنجليزية)', 'adm.set.bankAr': 'البنك (بالعربية)',
-      'adm.set.tax': 'الضريبة والعمولة', 'adm.set.vatRate': 'نسبة ضريبة القيمة المضافة (٪)', 'adm.set.vatRateHint': 'تُطبَّق على الطلبات الجديدة.', 'adm.set.commission': 'عمولة الموردين الافتراضية (٪)', 'adm.set.commissionHint': 'تُطبَّق على الموردين المعتمدين حديثاً.',
+      'adm.set.tax': 'الضريبة والعمولة', 'adm.set.vatRate': 'نسبة ضريبة القيمة المضافة (٪)', 'adm.set.vatRateHint': 'تُطبَّق على الطلبات الجديدة.', 'adm.set.commission': 'عمولة الموردين الافتراضية (٪)', 'adm.set.commissionHint': 'النسبة المقترحة للموردين الجدد. يمكنك تحديد نسبة كل مورد عند اعتماده أو لاحقاً من صفحة المورد.',
       'adm.set.approvalOnEdit': 'تعديلات الموردين تتطلب موافقة جديدة', 'adm.set.approvalOnEditHint': 'عند التفعيل، يعود منتج المورد المعروض إلى «بانتظار الموافقة» كلما عدّله المورد.',
       'adm.set.payments': 'طرق الدفع', 'adm.set.bankPayHint': 'تبقى الطلبات «بانتظار الدفع» حتى تؤكد استلام التحويل.',
       'adm.set.delivery': 'طرق التوصيل', 'adm.set.fee': 'الرسوم', 'adm.set.freeOver': 'مجاني للطلبات فوق', 'adm.set.freeOverHint': 'قيمة الطلب للتوصيل المجاني. اتركه فارغاً لاحتساب الرسوم دائماً.', 'adm.set.etaEn': 'مدة التوصيل (بالإنجليزية)', 'adm.set.etaAr': 'مدة التوصيل (بالعربية)',
@@ -1474,10 +1793,45 @@
       'adm.set.addCat': 'إضافة قسم', 'adm.set.editCat': 'تعديل القسم', 'adm.set.catArt': 'الأيقونة', 'adm.set.catInUse': 'يحتوي على منتجات ولا يمكن حذفه', 'adm.set.deleteCatQ': 'حذف القسم «{name}»؟',
 
       'adm.err.price': 'أدخل مبلغاً صحيحاً', 'adm.err.pct': 'يجب أن تكون نسبة الخصم بين ٠ و٩٠٪', 'adm.err.pct100': 'أدخل نسبة بين ٠ و١٠٠', 'adm.err.sku': 'هذا الرمز مستخدم لمنتج آخر',
-      'adm.err.colors': 'اختر لوناً واحداً على الأقل', 'adm.err.sizes': 'أدخل مقاساً واحداً على الأقل', 'adm.err.tiers': 'كل شريحة سعرية تحتاج إلى كمية وسعر', 'adm.err.tierDup': 'توجد شريحتان بالكمية نفسها',
+      'adm.err.colors': 'اختر لوناً واحداً على الأقل من ألوان العبوة', 'adm.err.tiers': 'كل شريحة سعرية تحتاج إلى كمية وسعر', 'adm.err.tierDup': 'توجد شريحتان بالكمية نفسها',
       'adm.err.oneTier': 'يلزم وجود شريحة سعرية واحدة على الأقل', 'adm.err.stock': 'أدخل كمية المخزون', 'adm.err.image': 'تعذّرت قراءة هذه الصورة', 'adm.err.code': 'استخدم من ٣ إلى ٢٤ حرفاً أو رقماً دون مسافات',
       'adm.err.codeUsed': 'هذا الرمز موجود مسبقاً', 'adm.err.value': 'أدخل قيمة صحيحة (النسبة حتى ٩٠٪)', 'adm.err.vat': 'يجب أن يتكون الرقم الضريبي من ١٥ رقماً يبدأ وينتهي بالرقم ٣',
-      'adm.err.onePayment': 'يجب أن تبقى طريقة دفع واحدة على الأقل مفعّلة', 'adm.err.oneDelivery': 'يجب أن تبقى طريقة توصيل واحدة على الأقل مفعّلة', 'adm.err.catDup': 'يوجد قسم بهذا الاسم مسبقاً'
+      'adm.err.onePayment': 'يجب أن تبقى طريقة دفع واحدة على الأقل مفعّلة', 'adm.err.oneDelivery': 'يجب أن تبقى طريقة توصيل واحدة على الأقل مفعّلة', 'adm.err.catDup': 'يوجد قسم بهذا الاسم مسبقاً',
+      'adm.pieces': 'القطع', 'adm.pricePiece': 'سعر القطعة', 'adm.pricePack': 'سعر العبوة', 'adm.colorsInPack': 'الألوان في العبوة', 'adm.nav.returns': 'المرتجعات',
+      'adm.acc.tab': 'بانتظار المورد', 'adm.acc.waitShort': 'بانتظار قبول المورد', 'adm.acc.lateShort': 'متأخر · أُرسل تذكير', 'adm.acc.cancelIn': 'إلغاء تلقائي · {left}',
+      'adm.acc.waitTitle': 'بانتظار قبول {name} لهذا الطلب',
+      'adm.acc.waitText': 'يجب على المورد القبول أو الرفض قبل {date} ({left}). بعدها يُرسل تذكير، وإذا لم يرد يُلغى الطلب ويُسترد المبلغ تلقائياً بعد {grace} ساعة.',
+      'adm.acc.lateTitle': 'لم يُقبل الطلب في الوقت المحدد — أُرسل تذكير للمورد',
+      'adm.acc.lateText': 'أُرسل التذكير في {date}. إذا لم يرد المورد يُلغى الطلب ويُسترد المبلغ تلقائياً في {at} ({left}).',
+      'adm.acc.adminCan': 'يمكنك تأكيد الطلب نيابةً عن المورد أو إلغاؤه بنفسك (حالة الطلب).',
+      'adm.acc.demo': 'عرض تجريبي: تقديم الوقت', 'adm.acc.demoHint': 'للعرض التجريبي فقط — ينقل الطلب إلى خطوته التالية: التذكير أولاً، ثم الإلغاء التلقائي.',
+      'adm.acc.ffReminder': 'عرض تجريبي: انتهت مهلة القبول — أُرسل تذكير', 'adm.acc.ffCancelled': 'عرض تجريبي: لم يرد المورد — أُلغي الطلب تلقائياً',
+      'adm.acc.reminderSent': 'أُرسل تذكير للمورد', 'adm.acc.vendorReason': 'سبب المورد:', 'adm.acc.refundNote': 'أُعيدت الكميات للمخزون واستُرد أي مبلغ مدفوع. يرى المشتري فقط أنه تعذّر تنفيذ الطلب.',
+      'adm.ret.request': 'طلب الإرجاع', 'adm.ret.reason': 'السبب', 'adm.ret.note': 'ملاحظة المشتري', 'adm.ret.requested': 'تاريخ الطلب', 'adm.ret.decided': 'تاريخ القرار', 'adm.ret.reply': 'الرد على المشتري',
+      'adm.ret.approveNote': 'الموافقة تسجّل الطلب كمرتجع وتعيد الكميات للمخزون وتسترد المبلغ.',
+      'adm.ret.approve': 'الموافقة على الإرجاع', 'adm.ret.decline': 'رفض', 'adm.ret.approveTitle': 'الموافقة على الإرجاع · {id}', 'adm.ret.declineTitle': 'رفض الإرجاع · {id}',
+      'adm.ret.replyLabel': 'رسالة للمشتري (اختياري)', 'adm.ret.replyPhYes': 'مثال: سيستلم مندوبنا البضاعة خلال يومين.', 'adm.ret.replyPhNo': 'مثال: البضاعة مستخدمة — يجب أن تكون المرتجعات غير مستخدمة وفي عبواتها.',
+      'adm.ret.approved': 'تمت الموافقة على إرجاع {id} وتسجيله كمرتجع', 'adm.ret.declined': 'تم رفض إرجاع {id}',
+      'adm.ret.sub': 'يمكن للمشتري طلب الإرجاع خلال {days} أيام من التوصيل، والقرار لك.', 'adm.ret.open': 'طلبات مفتوحة',
+      'adm.ret.noneOpen': 'لا توجد طلبات إرجاع مفتوحة', 'adm.ret.none': 'لا توجد طلبات إرجاع بعد', 'adm.ret.noneText': 'تظهر الطلبات هنا عندما يطلب المشتري إرجاع طلب تم توصيله.',
+      'adm.prod.stockPacks': 'المخزون (عبوات)', 'adm.prod.fromPacks': 'من (عبوات)', 'adm.prod.packSec': 'العبوة (تُباع كما هي)',
+      'adm.prod.packQtyHint': 'يطلب المشتري عبوات كاملة فقط، مثل ٦ أو ١٢ قطعة.', 'adm.prod.packSizesHint': 'نص حر، مثل: S-2, M-4, L-4, XL-2', 'adm.prod.colorsHint': 'للمعلومية فقط — لا يختار المشتري لوناً. اللون الأول يلوّن الرسم التوضيحي.',
+      'adm.prod.packPrice': '= {price} للعبوة · {pcs} قطعة',
+      'adm.tr.toAr': 'من الإنجليزية إلى العربية', 'adm.tr.toEn': 'من العربية إلى الإنجليزية', 'adm.tr.draft': 'مسودة — يرجى المراجعة', 'adm.tr.emptyEn': 'اكتب النص الإنجليزي أولاً', 'adm.tr.emptyAr': 'اكتب النص العربي أولاً',
+      'adm.err.packQty': 'أدخل عدد القطع في العبوة (رقم صحيح ١ أو أكثر)', 'adm.err.packSizes': 'أدخل المقاسات الموجودة في العبوة', 'adm.err.hours': 'أدخل أعداداً صحيحة للساعات والأيام',
+      'adm.ven.approveTitle': 'اعتماد {name}', 'adm.ven.rateForVendor': 'عمولة هذا المورد (٪)', 'adm.ven.approveRateHint': 'وافق المورد على {agreed} عند التسجيل (الافتراضي {def}). غيّرها إذا اتفقتما على نسبة أخرى. تُطبَّق على الطلبات الجديدة فقط.',
+      'adm.ven.done.approvedRate': 'تم اعتماد {name} · العمولة {pct}', 'adm.ven.terms': 'شروط الموردين', 'adm.ven.termsOn': 'تمت الموافقة في {date}', 'adm.ven.defaultIs': 'النسبة الافتراضية للموردين الجدد {pct} (الإعدادات).', 'adm.ven.rateSaved': 'تم تحديد العمولة {pct} — تُطبَّق على الطلبات الجديدة',
+      'adm.set.soonHint': 'تظهر عند إتمام الطلب بعبارة «قريباً». لا يمكن اختيارها بعد ولا تُحتسب طريقة دفع مفعّلة.',
+      'adm.set.orders': 'قبول الموردين والمرتجعات', 'adm.set.acceptHours': 'مهلة قبول المورد للطلب (ساعات)', 'adm.set.acceptHoursHint': 'يُرسل تذكير بعد انتهاء هذه المهلة.',
+      'adm.set.graceHours': 'مهلة إضافية بعد التذكير (ساعات)', 'adm.set.graceHoursHint': 'بعدها يُلغى الطلب ويُسترد المبلغ تلقائياً.',
+      'adm.set.returnDays': 'مدة الإرجاع (أيام بعد التوصيل)', 'adm.set.returnDaysHint': 'يمكن للمشتري طلب الإرجاع خلال هذه المدة.',
+      'adm.set.support': 'بيانات التواصل مع الدعم', 'adm.set.supportHint': 'تظهر للمشترين والموردين في صفحة المساعدة', 'adm.set.whatsapp': 'رقم واتساب', 'adm.set.hoursEn': 'أوقات العمل (بالإنجليزية)', 'adm.set.hoursAr': 'أوقات العمل (بالعربية)',
+      'adm.attn.late': 'طلبات موردين متأخرة — أُرسل تذكير', 'adm.attn.waiting': 'طلبات بانتظار قبول المورد', 'adm.attn.returns': 'طلبات إرجاع بانتظار القرار', 'adm.attn.tickets': 'طلبات دعم مفتوحة',
+      'adm.role.customer': 'مشترٍ', 'adm.role.vendor': 'مورد', 'adm.role.guest': 'زائر',
+      'adm.sup.sub': 'طلبات المساعدة من المشترين والموردين. جميع طلبات الدعم تتولاها المنصة.', 'adm.sup.open': 'مفتوحة', 'adm.sup.noneOpen': 'لا توجد طلبات دعم مفتوحة', 'adm.sup.none': 'لا توجد طلبات دعم بعد',
+      'adm.sup.yourReply': 'ردّنا', 'adm.sup.reply': 'رد', 'adm.sup.replyAgain': 'تعديل الرد', 'adm.sup.close': 'إغلاق', 'adm.sup.replyTo': 'الرد على {id}', 'adm.sup.replyLabel': 'ردّك',
+      'adm.sup.closeToo': 'إغلاق الطلب بعد الرد', 'adm.sup.replyHint': 'يرى المرسل الرد في حسابه ويصله إشعار.', 'adm.sup.send': 'إرسال الرد',
+      'adm.sup.sent': 'تم إرسال الرد', 'adm.sup.sentClosed': 'تم إرسال الرد وإغلاق الطلب', 'adm.sup.closed': 'تم إغلاق الطلب'
     }
   });
 
@@ -1493,6 +1847,8 @@
       return [
         { id: 'dashboard', icon: 'grid', label: t('dashboard') },
         { id: 'orders', icon: 'box', label: t('orders'), badge: n(newOrders().length), sep: t('adm.sec.sales') },
+        { id: 'returns', icon: 'refresh', label: t('adm.nav.returns'), badge: n(openReturns().length) },
+        { id: 'support', icon: 'phone', label: t('support'), badge: n(Support.openCount()) },
         { id: 'customers', icon: 'users', label: t('customers') },
         { id: 'products', icon: 'tag', label: t('products'), badge: n(pendingProducts().length), sep: t('adm.sec.catalog') },
         { id: 'vendors', icon: 'store', label: t('vendors'), badge: n(pendingVendors().length) },
@@ -1502,9 +1858,16 @@
         { id: 'settings', icon: 'settings', label: t('settings'), sep: t('adm.sec.system') }
       ];
     },
-    routes: {
+    titles: function () { return { notifications: t('ntf.title') }; },
+    routes: withBell({
       dashboard: screenDashboard, orders: screenOrders, customers: screenCustomers, products: screenProducts, vendors: screenVendors,
-      discounts: screenDiscounts, payouts: screenPayouts, reports: screenReports, settings: screenSettings
-    }
+      discounts: screenDiscounts, payouts: screenPayouts, reports: screenReports, settings: screenSettings,
+      returns: screenReturns, support: screenSupport, notifications: screenNotifications
+    })
   });
+  /** every screen also (re)adds the notification bell to the top bar */
+  function withBell(routes) {
+    Object.keys(routes).forEach(function (k) { var fn = routes[k]; routes[k] = function (el, args, query) { try { return fn(el, args, query); } finally { topBell(); } }; });
+    return routes;
+  }
 })();

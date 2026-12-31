@@ -51,7 +51,7 @@
       'ven.p.stockSaved': 'Stock updated', 'ven.p.empty': 'No products here', 'ven.p.emptyText': 'Add your first product to start selling on Jumla.',
       'ven.p.noMatch': 'No products match your search.',
       /* product form */
-      'ven.pf.new': 'New product', 'ven.pf.edit': 'Edit product', 'ven.pf.basic': 'Product details', 'ven.pf.pricing': 'Pricing & stock', 'ven.pf.variants': 'Colors & sizes', 'ven.pf.media': 'Image',
+      'ven.pf.new': 'New product', 'ven.pf.edit': 'Edit product', 'ven.pf.basic': 'Product details', 'ven.pf.pricing': 'Pricing & stock', 'ven.pf.variants': 'Pack contents', 'ven.pf.media': 'Image',
       'ven.pf.nameEn': 'Name (English)', 'ven.pf.nameAr': 'Name (Arabic)', 'ven.pf.descEn': 'Description (English)', 'ven.pf.descAr': 'Description (Arabic)',
       'ven.pf.fabricEn': 'Fabric (English)', 'ven.pf.fabricAr': 'Fabric (Arabic)', 'ven.pf.art': 'Illustration', 'ven.pf.artHint': 'Shown when there is no photo.',
       'ven.pf.upload': 'Upload photo', 'ven.pf.removeImg': 'Remove photo', 'ven.pf.colors': 'Colors', 'ven.pf.sizes': 'Sizes', 'ven.pf.sizesHint': 'Separate with commas, e.g. S, M, L, XL',
@@ -72,15 +72,15 @@
       'ven.art.tshirt': 'T-shirt', 'ven.art.thobe': 'Thobe', 'ven.art.abaya': 'Abaya', 'ven.art.hoodie': 'Hoodie / jacket', 'ven.art.pants': 'Pants', 'ven.art.dress': 'Dress',
       'ven.art.shoe': 'Shoe', 'ven.art.bag': 'Bag', 'ven.art.cap': 'Cap', 'ven.art.scarf': 'Shemagh / scarf',
       /* orders */
-      'ven.o.sub': 'Confirm, pack and hand over orders to the courier. Jumla handles payment, delivery and buyer support.',
-      'ven.o.search': 'Search order number', 'ven.o.items': '{n} items · {u} pcs', 'ven.o.city': 'Delivery city', 'ven.o.goods': 'Goods value', 'ven.o.earn': 'Your earnings',
+      'ven.o.sub': 'Accept, pack and hand over orders to the courier. Jumla handles payment, delivery and buyer support.',
+      'ven.o.search': 'Search order number', 'ven.o.items': '{n} items · {p} packs · {u} pcs', 'ven.o.city': 'Delivery city', 'ven.o.goods': 'Goods value', 'ven.o.earn': 'Your earnings',
       'ven.o.empty': 'No orders here', 'ven.o.notFound': 'Order not found', 'ven.o.back': 'All orders',
       'ven.o.privacy': 'Buyer details are kept private. Jumla handles payment, delivery and customer support for this order.',
       'ven.o.itemsH': 'Items', 'ven.o.lineTotal': 'Line total', 'ven.o.subtotal': 'Items subtotal', 'ven.o.couponDisc': 'Coupon discount', 'ven.o.commission': 'Jumla commission ({pct}%)',
       'ven.o.net': 'Your earnings', 'ven.o.deliveryH': 'Delivery', 'ven.o.method': 'Delivery method', 'ven.o.tracking': 'Tracking number', 'ven.o.payout': 'Payout',
       'ven.o.timeline': 'Order history', 'ven.o.packing': 'Print packing slip', 'ven.o.nextStep': 'Next step',
       'ven.o.do.confirmed': 'Confirm order', 'ven.o.do.packed': 'Mark as packed', 'ven.o.do.shipped': 'Hand over to courier',
-      'ven.o.help.placed': 'Check stock and confirm you can fulfil this order.', 'ven.o.help.confirmed': 'Pack the items and print the packing slip.',
+      'ven.o.help.placed': 'Check stock, then accept or reject this order.', 'ven.o.help.confirmed': 'Pack the items and print the packing slip.',
       'ven.o.help.packed': 'Hand the parcel to the courier. A tracking number is assigned automatically.', 'ven.o.help.done': 'No action needed from you. Jumla will keep you updated.',
       'ven.o.shipQ': 'Confirm that order {id} has been handed over to the courier?', 'ven.o.updated': 'Order {id}: {status}',
       /* reports */
@@ -99,7 +99,27 @@
       'ven.pr.code': 'Vendor code', 'ven.pr.since': 'Approved on', 'ven.pr.commission': 'Commission rate', 'ven.pr.commissionNote': 'Deducted from the goods value of each delivered order.',
       'ven.pr.password': 'Change password', 'ven.pr.current': 'Current password', 'ven.pr.new': 'New password', 'ven.pr.confirm': 'Confirm new password',
       'ven.pr.wrong': 'Current password is incorrect', 'ven.pr.short': 'Password must be at least 6 characters', 'ven.pr.match': 'Passwords do not match',
-      'ven.pr.pwSaved': 'Password changed', 'ven.pr.update': 'Update password', 'ven.pr.loginEmail': 'Sign-in email'
+      'ven.pr.pwSaved': 'Password changed', 'ven.pr.update': 'Update password', 'ven.pr.loginEmail': 'Sign-in email',
+      /* round 2: packs, auto-translate, acceptance, notifications, help */
+      'ven.pf.packH': 'Pack contents', 'ven.pf.packQtyHint': 'Whole number, e.g. 6 or 12', 'ven.pf.packSizesHint': 'Size and number of pieces, e.g. S-2, M-4, L-4, XL-2',
+      'ven.pf.packColors': 'Colours in the pack', 'ven.pf.packColorsHint': 'For information and the product picture only. Buyers do not choose a colour.',
+      'ven.pf.moqPacks': 'Minimum order (packs)', 'ven.pf.stockPacks': 'Stock (packs)', 'ven.pf.tierFromPacks': 'From packs',
+      'ven.pf.calcPack': 'Price per pack: {price}', 'ven.pf.calcMoq': 'Minimum order: {packs} = {pcs} pcs', 'ven.pf.calcStock': 'Stock: {packs} = {pcs} pcs',
+      'ven.pf.tiersHintPacks': 'Lower prices for bigger orders. Quantities are in packs; prices are per piece. Each tier must start at more packs with a lower price.',
+      'ven.pf.err.nameOne': 'Type the name in at least one language',
+      'ven.tr.hint': 'Draft translation — please review', 'ven.tr.needText': 'Type the text in one language first', 'ven.tr.bothFilled': 'Both languages are already filled. Clear the one you want translated.',
+      'ven.tr.done': 'Translation added — please review it', 'ven.tr.oneLang': 'Type the name, description and fabric in either language and use Auto-translate for the other.',
+      'ven.wait.h': 'Waiting for your acceptance', 'ven.wait.p': 'Accept or reject each new order within {h} hours. Unanswered orders are cancelled automatically and the buyer is refunded.',
+      'ven.wait.left': '{left} to respond', 'ven.wait.late': 'Overdue — will be cancelled automatically ({left})', 'ven.wait.lateH': 'Reminder: please respond now',
+      'ven.acc.accepted': 'Order {id} accepted', 'ven.acc.rejectQ': 'Reject order {id}', 'ven.acc.reasonL': 'Reason for rejecting (shown to the Jumla team)',
+      'ven.acc.reasonPh': 'e.g. Out of stock for this pack', 'ven.acc.rejected': 'Order {id} rejected', 'ven.acc.why': 'Why this order was cancelled',
+      'ven.ff': 'Demo: skip ahead in time', 'ven.ffHint': 'Demo only — simulates the time passing', 'ven.ff.reminder': 'Demo: 24 hours passed — reminder sent', 'ven.ff.cancelled': 'Demo: no response — order cancelled automatically',
+      'ven.o.tab.placed': 'To accept', 'ven.action.accept': 'To accept', 'ven.o.packsCol': 'Packs', 'ven.o.packCol': 'Pack contents', 'ven.o.pcsCol': 'Pieces',
+      'ven.o.do.accept': 'Accept order', 'ven.o.do.reject': 'Reject', 'ven.alert.lowPacks': 'Low stock: {n} packs left', 'ven.p.packCol': 'Pack', 'ven.p.stockPcs': '= {n} pcs',
+      'ven.ntf.new': '{n} new', 'ven.ntf.open': 'Open order',
+      'ven.pr.agreedOn': 'Agreed on {date}', 'ven.pr.commissionSet': 'Your rate is agreed with Jumla and may be adjusted by mutual agreement.', 'ven.pr.agreement': 'Read the vendor agreement',
+      'ven.help.h': 'Help / contact Jumla', 'ven.help.p': 'Questions about orders, payouts or your account? Write to the Jumla team — we reply within one business day.',
+      'ven.help.centre': 'Help centre', 'ven.help.subject': 'Subject', 'ven.help.message': 'Message', 'ven.help.send': 'Send to Jumla', 'ven.help.sent': 'Message sent to Jumla ({id})', 'ven.help.whatsapp': 'WhatsApp'
     },
     ar: {
       'ven.portal': 'بوابة الموردين', 'ven.support': 'دعم الموردين',
@@ -139,7 +159,7 @@
       'ven.p.deleteQ': 'حذف "{name}"؟ لا يمكن التراجع عن هذا الإجراء.', 'ven.p.deleted': 'تم حذف المنتج', 'ven.p.cantDelete': 'لا يمكن حذف منتج له مبيعات، يمكنك إخفاؤه بدلاً من ذلك.',
       'ven.p.stockSaved': 'تم تحديث المخزون', 'ven.p.empty': 'لا توجد منتجات هنا', 'ven.p.emptyText': 'أضف منتجك الأول لتبدأ البيع على جملة.',
       'ven.p.noMatch': 'لا توجد منتجات مطابقة لبحثك.',
-      'ven.pf.new': 'منتج جديد', 'ven.pf.edit': 'تعديل المنتج', 'ven.pf.basic': 'تفاصيل المنتج', 'ven.pf.pricing': 'الأسعار والمخزون', 'ven.pf.variants': 'الألوان والمقاسات', 'ven.pf.media': 'الصورة',
+      'ven.pf.new': 'منتج جديد', 'ven.pf.edit': 'تعديل المنتج', 'ven.pf.basic': 'تفاصيل المنتج', 'ven.pf.pricing': 'الأسعار والمخزون', 'ven.pf.variants': 'محتويات العبوة', 'ven.pf.media': 'الصورة',
       'ven.pf.nameEn': 'الاسم (بالإنجليزية)', 'ven.pf.nameAr': 'الاسم (بالعربية)', 'ven.pf.descEn': 'الوصف (بالإنجليزية)', 'ven.pf.descAr': 'الوصف (بالعربية)',
       'ven.pf.fabricEn': 'الخامة (بالإنجليزية)', 'ven.pf.fabricAr': 'الخامة (بالعربية)', 'ven.pf.art': 'الرسم التوضيحي', 'ven.pf.artHint': 'يظهر عند عدم وجود صورة.',
       'ven.pf.upload': 'رفع صورة', 'ven.pf.removeImg': 'إزالة الصورة', 'ven.pf.colors': 'الألوان', 'ven.pf.sizes': 'المقاسات', 'ven.pf.sizesHint': 'افصل بينها بفاصلة، مثل S, M, L, XL',
@@ -159,15 +179,15 @@
       'ven.pf.err.date': 'يجب أن يكون تاريخ الانتهاء اليوم أو بعده', 'ven.pf.notFound': 'المنتج غير موجود',
       'ven.art.tshirt': 'تيشيرت', 'ven.art.thobe': 'ثوب', 'ven.art.abaya': 'عباءة', 'ven.art.hoodie': 'هودي / جاكيت', 'ven.art.pants': 'بنطال', 'ven.art.dress': 'فستان',
       'ven.art.shoe': 'حذاء', 'ven.art.bag': 'حقيبة', 'ven.art.cap': 'قبعة', 'ven.art.scarf': 'شماغ / وشاح',
-      'ven.o.sub': 'أكّد الطلبات وجهّزها وسلّمها لشركة الشحن. تتولى جملة الدفع والتوصيل وخدمة المشترين.',
-      'ven.o.search': 'ابحث برقم الطلب', 'ven.o.items': '{n} أصناف · {u} قطعة', 'ven.o.city': 'مدينة التوصيل', 'ven.o.goods': 'قيمة البضاعة', 'ven.o.earn': 'أرباحك',
+      'ven.o.sub': 'اقبل الطلبات وجهّزها وسلّمها لشركة الشحن. تتولى جملة الدفع والتوصيل وخدمة المشترين.',
+      'ven.o.search': 'ابحث برقم الطلب', 'ven.o.items': '{n} أصناف · {p} عبوة · {u} قطعة', 'ven.o.city': 'مدينة التوصيل', 'ven.o.goods': 'قيمة البضاعة', 'ven.o.earn': 'أرباحك',
       'ven.o.empty': 'لا توجد طلبات هنا', 'ven.o.notFound': 'الطلب غير موجود', 'ven.o.back': 'كل الطلبات',
       'ven.o.privacy': 'بيانات المشتري سرية. تتولى جملة الدفع والتوصيل وخدمة العملاء لهذا الطلب.',
       'ven.o.itemsH': 'الأصناف', 'ven.o.lineTotal': 'الإجمالي', 'ven.o.subtotal': 'مجموع الأصناف', 'ven.o.couponDisc': 'خصم القسيمة', 'ven.o.commission': 'عمولة جملة ({pct}٪)',
       'ven.o.net': 'أرباحك', 'ven.o.deliveryH': 'التوصيل', 'ven.o.method': 'طريقة التوصيل', 'ven.o.tracking': 'رقم التتبع', 'ven.o.payout': 'التحويل',
       'ven.o.timeline': 'سجل الطلب', 'ven.o.packing': 'طباعة قائمة التعبئة', 'ven.o.nextStep': 'الخطوة التالية',
       'ven.o.do.confirmed': 'تأكيد الطلب', 'ven.o.do.packed': 'تم التجهيز', 'ven.o.do.shipped': 'تسليم لشركة الشحن',
-      'ven.o.help.placed': 'تحقق من المخزون وأكّد قدرتك على تنفيذ الطلب.', 'ven.o.help.confirmed': 'جهّز الأصناف واطبع قائمة التعبئة.',
+      'ven.o.help.placed': 'تحقق من المخزون ثم اقبل الطلب أو ارفضه.', 'ven.o.help.confirmed': 'جهّز الأصناف واطبع قائمة التعبئة.',
       'ven.o.help.packed': 'سلّم الطرد لشركة الشحن، وسيُنشأ رقم التتبع تلقائياً.', 'ven.o.help.done': 'لا يلزمك أي إجراء، وستبقيك جملة على اطلاع.',
       'ven.o.shipQ': 'هل تؤكد تسليم الطلب {id} لشركة الشحن؟', 'ven.o.updated': 'الطلب {id}: {status}',
       'ven.r.sub': 'مبيعات منتجاتك وأرباحك على جملة.', 'ven.r.goods': 'البضاعة المباعة', 'ven.r.commission': 'العمولة', 'ven.r.cancelled': 'ملغي / مرتجع',
@@ -183,7 +203,26 @@
       'ven.pr.code': 'رقم المورد', 'ven.pr.since': 'تاريخ الاعتماد', 'ven.pr.commission': 'نسبة العمولة', 'ven.pr.commissionNote': 'تُخصم من قيمة البضاعة لكل طلب مُسلَّم.',
       'ven.pr.password': 'تغيير كلمة المرور', 'ven.pr.current': 'كلمة المرور الحالية', 'ven.pr.new': 'كلمة المرور الجديدة', 'ven.pr.confirm': 'تأكيد كلمة المرور الجديدة',
       'ven.pr.wrong': 'كلمة المرور الحالية غير صحيحة', 'ven.pr.short': 'يجب ألا تقل كلمة المرور عن ٦ أحرف', 'ven.pr.match': 'كلمتا المرور غير متطابقتين',
-      'ven.pr.pwSaved': 'تم تغيير كلمة المرور', 'ven.pr.update': 'تحديث كلمة المرور', 'ven.pr.loginEmail': 'بريد تسجيل الدخول'
+      'ven.pr.pwSaved': 'تم تغيير كلمة المرور', 'ven.pr.update': 'تحديث كلمة المرور', 'ven.pr.loginEmail': 'بريد تسجيل الدخول',
+      'ven.pf.packH': 'محتويات العبوة', 'ven.pf.packQtyHint': 'عدد صحيح، مثل ٦ أو ١٢', 'ven.pf.packSizesHint': 'المقاس وعدد القطع، مثل S-2, M-4, L-4, XL-2',
+      'ven.pf.packColors': 'الألوان في العبوة', 'ven.pf.packColorsHint': 'للمعلومية ولصورة المنتج فقط، ولا يختار المشتري اللون.',
+      'ven.pf.moqPacks': 'الحد الأدنى للطلب (عبوة)', 'ven.pf.stockPacks': 'المخزون (عبوة)', 'ven.pf.tierFromPacks': 'من عدد عبوات',
+      'ven.pf.calcPack': 'سعر العبوة: {price}', 'ven.pf.calcMoq': 'الحد الأدنى: {packs} = {pcs} قطعة', 'ven.pf.calcStock': 'المخزون: {packs} = {pcs} قطعة',
+      'ven.pf.tiersHintPacks': 'أسعار أقل للطلبات الأكبر. الكميات بالعبوات والأسعار للقطعة. يجب أن تبدأ كل شريحة بعدد عبوات أكبر وسعر أقل.',
+      'ven.pf.err.nameOne': 'اكتب الاسم بلغة واحدة على الأقل',
+      'ven.tr.hint': 'ترجمة مبدئية — يرجى المراجعة', 'ven.tr.needText': 'اكتب النص بإحدى اللغتين أولاً', 'ven.tr.bothFilled': 'الحقلان باللغتين ممتلئان. امسح الحقل الذي تريد ترجمته.',
+      'ven.tr.done': 'أضيفت الترجمة — يرجى مراجعتها', 'ven.tr.oneLang': 'اكتب الاسم والوصف والخامة بأي لغة، واستخدم الترجمة التلقائية للغة الأخرى.',
+      'ven.wait.h': 'طلبات بانتظار قبولك', 'ven.wait.p': 'اقبل كل طلب جديد أو ارفضه خلال {h} ساعة. الطلبات التي لا يرد عليها تلغى تلقائياً ويسترد المشتري المبلغ.',
+      'ven.wait.left': 'للرد: {left}', 'ven.wait.late': 'تجاوز المهلة — سيلغى تلقائياً ({left})', 'ven.wait.lateH': 'تذكير: يرجى الرد الآن',
+      'ven.acc.accepted': 'تم قبول الطلب {id}', 'ven.acc.rejectQ': 'رفض الطلب {id}', 'ven.acc.reasonL': 'سبب الرفض (يظهر لفريق جملة)',
+      'ven.acc.reasonPh': 'مثال: نفدت هذه العبوة من المخزون', 'ven.acc.rejected': 'تم رفض الطلب {id}', 'ven.acc.why': 'سبب إلغاء الطلب',
+      'ven.ff': 'تجربة: تقديم الوقت', 'ven.ffHint': 'للتجربة فقط — يحاكي مرور الوقت', 'ven.ff.reminder': 'تجربة: مرت ٢٤ ساعة — أرسل التذكير', 'ven.ff.cancelled': 'تجربة: لم يتم الرد — ألغي الطلب تلقائياً',
+      'ven.o.tab.placed': 'بانتظار القبول', 'ven.action.accept': 'بانتظار القبول', 'ven.o.packsCol': 'العبوات', 'ven.o.packCol': 'محتويات العبوة', 'ven.o.pcsCol': 'القطع',
+      'ven.o.do.accept': 'قبول الطلب', 'ven.o.do.reject': 'رفض', 'ven.alert.lowPacks': 'كمية محدودة: متبقٍ {n} عبوة', 'ven.p.packCol': 'العبوة', 'ven.p.stockPcs': '= {n} قطعة',
+      'ven.ntf.new': '{n} جديد', 'ven.ntf.open': 'فتح الطلب',
+      'ven.pr.agreedOn': 'تمت الموافقة في {date}', 'ven.pr.commissionSet': 'النسبة متفق عليها مع جملة، ويمكن تعديلها باتفاق الطرفين.', 'ven.pr.agreement': 'اقرأ اتفاقية الموردين',
+      'ven.help.h': 'المساعدة / التواصل مع جملة', 'ven.help.p': 'لديك سؤال عن الطلبات أو المستحقات أو حسابك؟ راسل فريق جملة، ونرد خلال يوم عمل.',
+      'ven.help.centre': 'مركز المساعدة', 'ven.help.subject': 'الموضوع', 'ven.help.message': 'الرسالة', 'ven.help.send': 'إرسال إلى جملة', 'ven.help.sent': 'أرسلت رسالتك إلى جملة ({id})', 'ven.help.whatsapp': 'واتساب'
     }
   });
 
@@ -337,7 +376,7 @@
   /* ------------------------------------------------------------------ */
   var draft = null;                 // unsaved product form: { key, data, errs }
   var prodQ = '', orderQ = '', curPTab = 'all', curOTab = 'all', lastReport = null;
-  var profDraft = null, profErrs = {}, pwErrs = {};
+  var profDraft = null, profErrs = {}, pwErrs = {}, helpErrs = {};
   var ACTIVE = ['placed', 'confirmed', 'packed', 'shipped'];
 
   function myProducts() { return DB.products.filter(function (p) { return p.sellerId === v.id; }); }
@@ -346,10 +385,30 @@
   function myOrder(id) { var o = Orders.byId(id); return o && o.sellerId === v.id ? o : null; }
   function needsAction(o) { return o.status === 'placed' || o.status === 'confirmed' || o.status === 'packed'; }
   function hasSales(p) { return (p.sold || 0) > 0 || DB.orders.some(function (o) { return o.items.some(function (i) { return i.productId === p.id; }); }); }
-  function itemsLabel(o) { return t('ven.o.items', { n: o.items.length, u: UI.num(Orders.units(o)) }); }
+  function itemsLabel(o) { return t('ven.o.items', { n: o.items.length, p: UI.num(Orders.packs(o)), u: UI.num(Orders.units(o)) }); }
   function backLink(href, label) { return '<a class="btn btn-ghost btn-sm v-back" href="' + href + '">' + UI.icon('arrowLeft', 'ico-sm') + esc(label) + '</a>'; }
   function payoutBadge(o) { return o.payoutStatus === 'paid' ? '<span class="badge badge-ok">' + esc(t('po.paid')) + '</span>' : '<span class="badge badge-warn">' + esc(t('po.pending')) + '</span>'; }
+  /** "Pack of 12 · S-2, M-3, …" with only the free-text sizes kept left-to-right (reads well in Arabic too) */
+  function packHtml(x) { var k = x && x.pack; if (!k) return '—'; return esc(t('packOf', { n: UI.num(k.qty) })) + (k.sizes ? ' · <span class="ltr">' + esc(k.sizes) + '</span>' : ''); }
   function swatch(hex) { return '<i class="v-sw" style="background:' + esc(hex) + '"></i>'; }
+
+  /* ---------- vendor acceptance: accept or reject each new order within DB.settings.acceptHours ---------- */
+  function waitingOrders() { return myOrders().filter(function (o) { return Orders.acceptState(o); }).sort(function (a, b) { return a.createdAt - b.createdAt; }); }
+  function acceptLine(a) { return t(a.late ? 'ven.wait.late' : 'ven.wait.left', { left: UI.timeLeft(a.msLeft) }); }
+  function acceptLeft(o) { var a = Orders.acceptState(o); return a ? '<span class="v-left' + (a.late ? ' late' : '') + '">' + UI.icon(a.late ? 'alert' : 'clock', 'ico-sm') + esc(acceptLine(a)) + '</span>' : ''; }
+  function acceptButtons(o, small) {
+    var sz = small ? ' btn-sm' : '';
+    return '<button type="button" class="btn btn-primary' + sz + '" data-accept="' + esc(o.id) + '">' + UI.icon('check', 'ico-sm') + esc(t('ven.o.do.accept')) + '</button>' +
+      '<button type="button" class="btn btn-danger' + sz + '" data-reject="' + esc(o.id) + '">' + UI.icon('x', 'ico-sm') + esc(t('ven.o.do.reject')) + '</button>';
+  }
+  function ffButton(o) { return '<button type="button" class="v-ff" data-ff="' + esc(o.id) + '" title="' + esc(t('ven.ffHint')) + '">' + UI.icon('clock', 'ico-sm') + esc(t('ven.ff')) + '</button>'; }
+  /** why a cancelled order was cancelled (vendor wording, with the vendor's own reject note) — '' if not applicable */
+  function cancelNote(o) {
+    if (o.status !== 'cancelled') return '';
+    var r = Orders.cancelReason(o); if (!r) return '';
+    var e = o.timeline.filter(function (x) { return x.status === 'cancelled'; })[0];
+    return t('cancel.' + r) + (r === 'rejected' && e && e.note ? ' — ' + e.note : '');
+  }
 
   /* ---------- periods ---------- */
   var PRESETS = ['today', '7', '30', '90', 'month'];
@@ -397,7 +456,7 @@
     Object.keys(ROUTES).forEach(function (k) {
       routes[k] = function (el, args, q) {
         if (!(k === 'products' && args[0])) draft = null;
-        if (k !== 'profile') { profDraft = null; profErrs = {}; pwErrs = {}; }
+        if (k !== 'profile') { profDraft = null; profErrs = {}; pwErrs = {}; helpErrs = {}; }
         v = Auth.vendor() || v;
         document.title = L(DB.settings.brand) + ' · ' + titles()[k];
         ROUTES[k](el, args, q);
@@ -426,7 +485,7 @@
       stat('clock', t('ven.kpi.pending'), esc(UI.moneyShort(pendingPayout)), esc(t('ven.kpi.pendingSub')), 'v-stat-accent') + '</div>';
 
     /* orders needing action */
-    var groups = [['placed', 'ven.action.confirm'], ['confirmed', 'ven.action.pack'], ['packed', 'ven.action.ship']];
+    var groups = [['placed', 'ven.action.accept'], ['confirmed', 'ven.action.pack'], ['packed', 'ven.action.ship']];
     var waiting = all.filter(needsAction).sort(function (a, b) { return a.createdAt - b.createdAt; });
     var actionBody = '<div class="v-action-tiles">' + groups.map(function (g) {
       var n = all.filter(function (o) { return o.status === g[0]; }).length;
@@ -436,6 +495,25 @@
         return '<a class="v-list-row" href="#/orders/' + encodeURIComponent(o.id) + '"><span class="grow"><span class="strong">' + esc(o.id) + '</span><span class="xs muted">' + esc(UI.dateShort(o.createdAt)) + ' · ' + esc(itemsLabel(o)) + ' · ' + esc(Catalog.city(o.address.city)) + '</span></span>' + UI.statusBadge(o.status) + UI.icon('chevronRight', 'ico-sm') + '</a>';
       }).join('') + '</div>' : '<p class="small muted v-pad">' + esc(t('ven.action.none')) + '</p>');
 
+    /* waiting for acceptance — the most urgent thing on the page */
+    var acc = waitingOrders();
+    var waitBlock = acc.length ? '<section class="card v-wait mb-2"><div class="card-head"><h3 class="row" style="gap:8px">' + UI.icon('bell') + esc(t('ven.wait.h')) + '<span class="badge badge-warn">' + acc.length + '</span></h3></div>' +
+      '<p class="small muted v-pad" style="padding-block:0 4px">' + esc(t('ven.wait.p', { h: UI.num(DB.settings.acceptHours || 24) })) + '</p><div class="v-wait-list">' +
+      acc.map(function (o) {
+        var a = Orders.acceptState(o);
+        return '<div class="v-wait-row' + (a.late ? ' late' : '') + '"><a class="grow v-wait-info" href="#/orders/' + encodeURIComponent(o.id) + '"><span class="strong ltr">' + esc(o.id) + '</span>' +
+          '<span class="xs muted">' + esc(UI.dateTime(o.createdAt)) + ' · ' + esc(itemsLabel(o)) + ' · ' + esc(Catalog.city(o.address && o.address.city)) + '</span>' + acceptLeft(o) + '</a>' +
+          '<div class="row row-wrap v-wait-acts">' + acceptButtons(o, true) + '</div>' + ffButton(o) + '</div>';
+      }).join('') + '</div></section>' : '';
+
+    /* notifications (in the live system also sent by WhatsApp / SMS / email) */
+    var inbox = Notify.list(v.id).slice().sort(function (a, b) { return b.at - a.at; }), unread = Notify.unread(v.id);
+    var ntfBody = '<p class="xs muted v-pad" style="padding-bottom:0">' + esc(t('ntf.channels')) + '</p>' + (inbox.length ? '<div class="v-list v-ntf">' + inbox.slice(0, 8).map(function (n) {
+      var inner = '<span class="v-ntf-dot' + (n.read ? '' : ' on') + '"></span><span class="grow"><span class="small' + (n.read ? '' : ' strong') + '">' + esc(Notify.text(n)) + '</span><span class="xs muted">' + esc(UI.dateTime(n.at)) + '</span></span>';
+      return n.orderId && myOrder(n.orderId) ? '<a class="v-list-row" href="#/orders/' + encodeURIComponent(n.orderId) + '" title="' + esc(t('ven.ntf.open')) + '">' + inner + UI.icon('chevronRight', 'ico-sm') + '</a>' : '<div class="v-list-row">' + inner + '</div>';
+    }).join('') + '</div>' : '<p class="small muted v-pad">' + esc(t('ntf.empty')) + '</p>');
+    var ntfHead = '<span class="v-bell">' + UI.icon('bell', 'ico-sm') + (unread ? '<span class="v-bell-n">' + unread + '</span>' : '') + '</span>';
+
     /* product alerts */
     var prods = myProducts(), alerts = [], pend = prods.filter(function (p) { return p.status === 'pending'; });
     if (pend.length) alerts.push('<a class="v-list-row" href="' + Router.url('products', { tab: 'pending' }) + '"><span class="v-alert-ico warn">' + UI.icon('clock', 'ico-sm') + '</span><span class="grow small">' + esc(t('ven.alert.pending', { n: pend.length })) + '</span>' + UI.icon('chevronRight', 'ico-sm') + '</a>');
@@ -444,19 +522,21 @@
     });
     prods.filter(function (p) { return p.status === 'approved' && p.active && Catalog.stockState(p) !== 'in'; }).sort(function (a, b) { return a.stock - b.stock; }).forEach(function (p) {
       var out = Catalog.stockState(p) === 'out';
-      alerts.push('<a class="v-list-row" href="' + Router.url('products', { tab: 'live' }) + '">' + UI.thumb(p) + '<span class="grow"><span class="strong small">' + esc(L(p.name)) + '</span><span class="xs muted">' + esc(p.sku) + '</span></span><span class="badge ' + (out ? 'badge-danger' : 'badge-warn') + '">' + esc(out ? t('ven.alert.out') : t('ven.alert.low', { n: UI.num(p.stock) })) + '</span></a>');
+      alerts.push('<a class="v-list-row" href="' + Router.url('products', { tab: 'live' }) + '">' + UI.thumb(p) + '<span class="grow"><span class="strong small">' + esc(L(p.name)) + '</span><span class="xs muted">' + esc(p.sku) + '</span></span><span class="badge ' + (out ? 'badge-danger' : 'badge-warn') + '">' + esc(out ? t('ven.alert.out') : t('ven.alert.lowPacks', { n: UI.num(Catalog.stockPacks(p)) })) + '</span></a>');
     });
 
     var top = R.top.slice(0, 5);
     el.innerHTML = '<div class="page-head"><div><h2>' + esc(t('ven.dash.hello', { name: user.name.split(' ')[0] })) + '</h2><p>' + esc(t('ven.dash.sub', { company: L(v.company), code: v.code })) + '</p></div>' + periodBar('dashboard', rg, false) + '</div>' +
-      kpis +
+      waitBlock + kpis +
       '<div class="v-grid-main mt-2">' +
       cardHtml(t('ven.salesChart'), '<div class="card-pad">' + (R.count ? UI.chartLine(seriesPoints(R, rg), { height: 190 }) : UI.empty(t('ven.noSales'), '', 'chart')) + '</div>', '<span class="strong num">' + esc(money(R.goods)) + '</span>') +
-      cardHtml(t('ven.action.h'), actionBody, '<a class="btn btn-ghost btn-sm" href="#/orders">' + esc(t('ven.viewAll')) + '</a>') +
+      '<div class="col" style="gap:16px">' + cardHtml(t('ven.action.h'), actionBody, '<a class="btn btn-ghost btn-sm" href="#/orders">' + esc(t('ven.viewAll')) + '</a>') +
+      cardHtml(t('ntf.title'), ntfBody, '<span class="row" style="gap:8px">' + (unread ? '<span class="badge badge-warn">' + esc(t('ven.ntf.new', { n: UI.num(unread) })) + '</span>' : '') + ntfHead + '</span>', 'v-ntf-card') + '</div>' +
       '</div><div class="v-grid-2 mt-2">' +
       cardHtml(t('ven.alerts.h'), alerts.length ? '<div class="v-list">' + alerts.slice(0, 7).join('') + '</div>' : '<p class="small muted v-pad">' + esc(t('ven.alerts.none')) + '</p>', '<a class="btn btn-ghost btn-sm" href="#/products">' + esc(t('ven.viewAll')) + '</a>') +
       cardHtml(t('ven.top.h'), '<div class="card-pad">' + (top.length ? UI.chartHBars(top.map(function (x) { return { label: x.name, value: x.total, display: UI.moneyShort(x.total) }; })) : '<p class="small muted">' + esc(t('ven.noSales')) + '</p>') + '</div>') +
       '</div>';
+    if (unread) Notify.markRead(v.id);   // seen now; the list above still shows which ones were new
   }
 
   /* ---------- 2. products ---------- */
@@ -482,15 +562,15 @@
       .filter(function (p) { return !q || (p.name.en + ' ' + p.name.ar + ' ' + p.sku).toLowerCase().indexOf(q) > -1; })
       .sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
     if (!rows.length) { box.innerHTML = q ? UI.empty(t('ven.p.noMatch'), '', 'search') : UI.empty(t('ven.p.empty'), t('ven.p.emptyText'), 'box'); return; }
-    box.innerHTML = '<div class="table-wrap"><table class="table v-ptable"><thead><tr><th>' + esc(t('product')) + '</th><th>' + esc(t('sku')) + '</th><th class="end">' + esc(t('price')) + '</th><th class="end">' + esc(t('moq')) + '</th><th>' + esc(t('stock')) + '</th><th>' + esc(t('discount')) + '</th><th>' + esc(t('status')) + '</th><th class="end">' + esc(t('ven.p.sold')) + '</th><th class="end"><span class="hidden">' + esc(t('actions')) + '</span></th></tr></thead><tbody>' +
+    box.innerHTML = '<div class="table-wrap"><table class="table v-ptable"><thead><tr><th>' + esc(t('product')) + '</th><th>' + esc(t('sku')) + '</th><th class="end">' + esc(t('price')) + '</th><th class="end">' + esc(t('moq')) + '</th><th>' + esc(t('ven.pf.stockPacks')) + '</th><th>' + esc(t('discount')) + '</th><th>' + esc(t('status')) + '</th><th class="end">' + esc(t('ven.p.sold')) + '</th><th class="end"><span class="hidden">' + esc(t('actions')) + '</span></th></tr></thead><tbody>' +
       rows.map(function (p) {
         var from = Pricing.from(p), pct = Catalog.discountPct(p), st = Catalog.stockState(p), sales = hasSales(p);
-        return '<tr><td><div class="row v-prod">' + UI.thumb(p) + '<div class="grow"><a class="strong v-prod-name" href="#/products/' + encodeURIComponent(p.id) + '">' + esc(L(p.name)) + '</a><div class="xs muted">' + esc(catName(p.cat)) + '</div>' +
+        return '<tr><td><div class="row v-prod">' + UI.thumb(p) + '<div class="grow"><a class="strong v-prod-name" href="#/products/' + encodeURIComponent(p.id) + '">' + esc(L(p.name)) + '</a><div class="xs muted">' + esc(catName(p.cat)) + '</div><div class="xs muted">' + packHtml(p) + '</div>' +
           (p.status === 'rejected' && p.rejectReason ? '<div class="xs v-danger-text v-reason">' + esc(p.rejectReason) + '</div>' : '') + '</div></div></td>' +
           '<td class="nowrap small ltr">' + esc(p.sku) + '</td>' +
           '<td class="end nowrap num">' + esc(money(p.price)) + (from < p.price ? '<div class="xs muted">' + esc(t('ven.p.from', { price: money(from) })) + '</div>' : '') + '</td>' +
-          '<td class="end num">' + UI.num(p.moq) + '</td>' +
-          '<td><input class="input input-sm v-stock' + (st !== 'in' ? ' ' + st : '') + '" type="number" min="0" step="1" inputmode="numeric" value="' + p.stock + '" data-stock="' + esc(p.id) + '" aria-label="' + esc(t('stock') + ' · ' + L(p.name)) + '"></td>' +
+          '<td class="end nowrap">' + esc(t('packsN', { n: UI.num(Catalog.minPacks(p)) })) + '<div class="xs muted">' + UI.num(p.moq) + ' ' + esc(t('pcs')) + '</div></td>' +
+          '<td><input class="input input-sm v-stock' + (st !== 'in' ? ' ' + st : '') + '" type="number" min="0" step="1" inputmode="numeric" value="' + Catalog.stockPacks(p) + '" data-stock="' + esc(p.id) + '" aria-label="' + esc(t('ven.pf.stockPacks') + ' · ' + L(p.name)) + '"><div class="xs muted">' + esc(t('ven.p.stockPcs', { n: UI.num(p.stock) })) + '</div></td>' +
           '<td class="nowrap">' + (pct ? '<span class="badge badge-gold">−' + pct + '%</span>' + (p.discount.until ? '<div class="xs muted">' + esc(t('ven.p.until', { date: UI.dateShort(p.discount.until) })) + '</div>' : '') : '<span class="muted">—</span>') + '</td>' +
           '<td>' + UI.productStatusBadge(p) + '</td>' +
           '<td class="end num">' + UI.num(p.sold || 0) + '</td>' +
@@ -500,17 +580,18 @@
       }).join('') + '</tbody></table></div>';
   }
 
-  /* product form */
-  function sizesOf(s) { var out = []; String(s || '').split(/[,،]/).forEach(function (x) { x = x.trim(); if (x && out.indexOf(x) < 0) out.push(x); }); return out; }
+  /* product form — quantities are entered in PACKS and stored in PIECES (moq, tiers[].min, stock); prices stay per piece */
+  var TR_PAIRS = ['name', 'desc', 'fabric'];
   function blankData() {
     var cat = (v.categories && v.categories[0]) || DB.categories[0].id, c = Catalog.cat(cat);
-    return { name_en: '', name_ar: '', desc_en: '', desc_ar: '', fabric_en: '', fabric_ar: '', cat: cat, sku: '', art: (c && c.art) || 'tshirt', image: '', colors: [], sizes: '', moq: '', price: '', stock: '', tiers: [], dpct: '', duntil: '' };
+    return { name_en: '', name_ar: '', desc_en: '', desc_ar: '', fabric_en: '', fabric_ar: '', cat: cat, sku: '', art: (c && c.art) || 'tshirt', image: '', colors: [], packQty: '', packSizes: '', moq: '', price: '', stock: '', tiers: [], dpct: '', duntil: '' };
   }
   function productData(p) {
-    var tiers = (p.tiers || []).slice().sort(function (a, b) { return a.min - b.min; });
+    var tiers = (p.tiers || []).slice().sort(function (a, b) { return a.min - b.min; }), pq = Catalog.packQty(p);
     return { name_en: p.name.en, name_ar: p.name.ar, desc_en: (p.desc || {}).en || '', desc_ar: (p.desc || {}).ar || '', fabric_en: (p.fabric || {}).en || '', fabric_ar: (p.fabric || {}).ar || '',
-      cat: p.cat, sku: p.sku, art: p.art, image: p.image || '', colors: p.colors.map(function (c) { return c.id; }), sizes: p.sizes.join(', '),
-      moq: p.moq, price: p.price, stock: p.stock, tiers: tiers.slice(1).map(function (x) { return { min: x.min, price: x.price }; }),
+      cat: p.cat, sku: p.sku, art: p.art, image: p.image || '', colors: (p.colors || []).map(function (c) { return c.id; }),
+      packQty: pq, packSizes: (p.pack && p.pack.sizes) || '',
+      moq: Catalog.minPacks(p), price: p.price, stock: Catalog.stockPacks(p), tiers: tiers.slice(1).map(function (x) { return { min: Math.round(x.min / pq), price: x.price }; }),
       dpct: p.discount && p.discount.pct ? p.discount.pct : '', duntil: p.discount && p.discount.until ? isoDate(p.discount.until) : '' };
   }
   function collectForm(f) {
@@ -518,10 +599,31 @@
     d.colors = d.colors || [];
     d.tiers = [].map.call(f.querySelectorAll('[data-tier]'), function (r) { return { min: r.querySelector('[data-tmin]').value.trim(), price: r.querySelector('[data-tprice]').value.trim() }; });
     d.image = draft ? draft.data.image : '';
+    d.tr = draft ? draft.data.tr || {} : {};
     return d;
   }
   function previewProduct(d) {
     return { image: d.image, art: d.art, name: { en: d.name_en, ar: d.name_ar }, colors: d.colors.map(function (id) { return { hex: DB.COLORS[id] ? DB.COLORS[id].hex : '#0e6b4e' }; }) };
+  }
+  /** live "= pieces / per pack" lines under the pricing fields */
+  function packCalc(d) {
+    var pq = Number.isInteger(+d.packQty) && +d.packQty > 0 ? +d.packQty : 0, out = [];
+    if (pq && +d.price > 0) out.push(t('ven.pf.calcPack', { price: money(Pricing.round(+d.price * pq)) }));
+    if (pq && +d.moq > 0) out.push(t('ven.pf.calcMoq', { packs: t('packsN', { n: UI.num(+d.moq) }), pcs: UI.num(+d.moq * pq) }));
+    if (pq && d.stock !== '' && +d.stock >= 0) out.push(t('ven.pf.calcStock', { packs: t('packsN', { n: UI.num(+d.stock) }), pcs: UI.num(+d.stock * pq) }));
+    return out.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('');
+  }
+  /** Auto-translate button under a bilingual pair (name / desc / fabric) */
+  function trRow(key, d) {
+    return '<div class="v-tr">' + '<button type="button" class="btn btn-sm btn-ghost" data-tr="' + key + '">' + UI.icon('globe', 'ico-sm') + esc(t('autoTranslate')) + '</button>' +
+      ((d.tr || {})[key] ? '<span class="xs v-tr-hint">' + UI.icon('info', 'ico-sm') + esc(t('ven.tr.hint')) + '</span>' : '') + '</div>';
+  }
+  /** fill the empty language of a pair from the other one. Returns 'ar' | 'en' (the language filled) or an error key */
+  function translatePair(d, key) {
+    var en = String(d[key + '_en'] || '').trim(), ar = String(d[key + '_ar'] || '').trim();
+    if (en && !ar) { d[key + '_ar'] = I18n.translate(en, 'ar'); return 'ar'; }
+    if (ar && !en) { d[key + '_en'] = I18n.translate(ar, 'en'); return 'en'; }
+    return en && ar ? 'ven.tr.bothFilled' : 'ven.tr.needText';
   }
 
   function productForm(el, id) {
@@ -542,10 +644,10 @@
       var c = DB.COLORS[cid];
       return '<label class="v-chip"><input type="checkbox" name="colors" data-multi value="' + cid + '"' + (d.colors.indexOf(cid) > -1 ? ' checked' : '') + '><span>' + swatch(c.hex) + esc(L(c)) + '</span></label>';
     }).join('') + '</div>';
-    var tiers = '<div class="v-tiers"><div class="v-tier v-tier-head xs muted"><span>' + esc(t('ven.pf.tierFrom')) + '</span><span>' + esc(t('ven.pf.tierPrice')) + '</span><span></span></div>' +
-      '<div class="v-tier v-tier-base"><span class="num" data-base-min>' + esc(d.moq ? UI.num(d.moq) + '+' : '—') + '</span><span class="num" data-base-price>' + esc(+d.price > 0 ? money(d.price) : '—') + '</span><span class="badge">' + esc(t('ven.pf.base')) + '</span></div>' +
+    var tiers = '<div class="v-tiers"><div class="v-tier v-tier-head xs muted"><span>' + esc(t('ven.pf.tierFromPacks')) + '</span><span>' + esc(t('ven.pf.tierPrice')) + '</span><span></span></div>' +
+      '<div class="v-tier v-tier-base"><span class="num" data-base-min>' + esc(d.moq ? t('packsN', { n: UI.num(d.moq) }) + '+' : '—') + '</span><span class="num" data-base-price>' + esc(+d.price > 0 ? money(d.price) : '—') + '</span><span class="badge">' + esc(t('ven.pf.base')) + '</span></div>' +
       d.tiers.map(function (x, i) {
-        return '<div class="v-tier" data-tier><input class="input input-sm" type="number" min="1" step="1" inputmode="numeric" data-tmin value="' + esc(x.min) + '" aria-label="' + esc(t('ven.pf.tierFrom')) + '"><input class="input input-sm" type="number" min="0" step="0.01" inputmode="decimal" data-tprice value="' + esc(x.price) + '" aria-label="' + esc(t('ven.pf.tierPrice')) + '">' +
+        return '<div class="v-tier" data-tier><input class="input input-sm" type="number" min="1" step="1" inputmode="numeric" data-tmin value="' + esc(x.min) + '" aria-label="' + esc(t('ven.pf.tierFromPacks')) + '"><input class="input input-sm" type="number" min="0" step="0.01" inputmode="decimal" data-tprice value="' + esc(x.price) + '" aria-label="' + esc(t('ven.pf.tierPrice')) + '">' +
           '<button type="button" class="btn btn-ghost btn-icon btn-sm" data-deltier="' + i + '" aria-label="' + esc(t('remove')) + '">' + UI.icon('x', 'ico-sm') + '</button></div>';
       }).join('') + '</div>' +
       '<button type="button" class="btn btn-sm mt-1" data-addtier>' + UI.icon('plus', 'ico-sm') + esc(t('ven.pf.addTier')) + '</button>' +
@@ -555,24 +657,28 @@
     el.innerHTML = backLink('#/products', t('ven.nav.products')) +
       '<div class="page-head mt-1"><div><h2>' + esc(p ? t('ven.pf.edit') : t('ven.pf.new')) + '</h2>' + (p ? '<p class="row" style="gap:8px">' + UI.productStatusBadge(p) + '<span class="ltr">' + esc(p.sku) + '</span></p>' : '') + '</div></div>' +
       '<form class="v-form" data-pform novalidate><div class="col v-form-main" style="gap:16px">' + notes +
-      cardHtml(t('ven.pf.basic'), '<div class="card-pad col" style="gap:14px">' +
-        '<div class="grid g2">' + field('name_en', t('ven.pf.nameEn'), { value: d.name_en, err: e.name_en, dir: 'ltr' }) + field('name_ar', t('ven.pf.nameAr'), { value: d.name_ar, err: e.name_ar, dir: 'rtl' }) + '</div>' +
-        '<div class="grid g2">' + field('desc_en', t('ven.pf.descEn'), { type: 'textarea', value: d.desc_en, dir: 'ltr' }) + field('desc_ar', t('ven.pf.descAr'), { type: 'textarea', value: d.desc_ar, dir: 'rtl' }) + '</div>' +
-        '<div class="grid g2">' + field('fabric_en', t('ven.pf.fabricEn'), { value: d.fabric_en, dir: 'ltr' }) + field('fabric_ar', t('ven.pf.fabricAr'), { value: d.fabric_ar, dir: 'rtl' }) + '</div>' +
+      cardHtml(t('ven.pf.basic'), '<div class="card-pad col" style="gap:14px"><p class="xs muted">' + esc(t('ven.tr.oneLang')) + '</p>' +
+        '<div class="grid g2">' + field('name_en', t('ven.pf.nameEn'), { value: d.name_en, err: e.name_en, dir: 'ltr' }) + field('name_ar', t('ven.pf.nameAr'), { value: d.name_ar, err: e.name_ar, dir: 'rtl' }) + '</div>' + trRow('name', d) +
+        '<div class="grid g2">' + field('desc_en', t('ven.pf.descEn'), { type: 'textarea', value: d.desc_en, dir: 'ltr' }) + field('desc_ar', t('ven.pf.descAr'), { type: 'textarea', value: d.desc_ar, dir: 'rtl' }) + '</div>' + trRow('desc', d) +
+        '<div class="grid g2">' + field('fabric_en', t('ven.pf.fabricEn'), { value: d.fabric_en, dir: 'ltr' }) + field('fabric_ar', t('ven.pf.fabricAr'), { value: d.fabric_ar, dir: 'rtl' }) + '</div>' + trRow('fabric', d) +
         '<div class="grid g2">' + field('cat', t('category'), { type: 'select', options: catOpts }) + field('sku', t('sku'), { value: d.sku, err: e.sku, dir: 'ltr' }) + '</div></div>') +
+      cardHtml(t('ven.pf.packH'), '<div class="card-pad col" style="gap:14px">' +
+        '<div class="grid g2">' + field('packQty', t('pcsPerPack'), { type: 'number', value: d.packQty, err: e.packQty, hint: t('ven.pf.packQtyHint'), attrs: ' min="1" step="1" inputmode="numeric"' }) +
+        field('packSizes', t('packSizes'), { value: d.packSizes, err: e.packSizes, hint: t('ven.pf.packSizesHint'), dir: 'ltr', attrs: ' placeholder="S-2, M-4, L-4, XL-2"' }) + '</div>' +
+        '<div class="field"><span class="label">' + esc(t('ven.pf.packColors')) + '</span><div class="hint" style="margin:0 0 6px">' + esc(t('ven.pf.packColorsHint')) + '</div>' + colors + (e.colors ? '<div class="err">' + esc(t(e.colors)) + '</div>' : '') + '</div></div>') +
       cardHtml(t('ven.pf.pricing'), '<div class="card-pad col" style="gap:14px">' +
-        '<div class="grid g3">' + field('moq', t('ven.pf.moq'), { type: 'number', value: d.moq, err: e.moq, attrs: ' min="1" step="1" inputmode="numeric"' }) +
+        '<div class="grid g3">' + field('moq', t('ven.pf.moqPacks'), { type: 'number', value: d.moq, err: e.moq, attrs: ' min="1" step="1" inputmode="numeric"' }) +
         field('price', t('ven.pf.price'), { type: 'number', value: d.price, err: e.price, attrs: ' min="0" step="0.01" inputmode="decimal"', hint: t('exVat') }) +
-        field('stock', t('ven.pf.stock'), { type: 'number', value: d.stock, err: e.stock, attrs: ' min="0" step="1" inputmode="numeric"' }) + '</div>' +
-        '<div class="field"><span class="label">' + esc(t('ven.pf.tiers')) + '</span><div class="hint">' + esc(t('ven.pf.tiersHint')) + '</div>' + tiers + '</div>' +
+        field('stock', t('ven.pf.stockPacks'), { type: 'number', value: d.stock, err: e.stock, attrs: ' min="0" step="1" inputmode="numeric"' }) + '</div>' +
+        '<div class="v-packcalc small" data-packcalc>' + packCalc(d) + '</div>' +
+        '<div class="field"><span class="label">' + esc(t('ven.pf.tiers')) + '</span><div class="hint">' + esc(t('ven.pf.tiersHintPacks')) + '</div>' + tiers + '</div>' +
         '<hr class="divider" style="margin:4px 0">' +
         '<div class="grid g2">' + field('dpct', t('ven.pf.discountPct'), { type: 'number', value: d.dpct, err: e.dpct, attrs: ' min="0" max="90" step="1" inputmode="numeric"', hint: t('ven.pf.discountHint') }) +
         field('duntil', t('ven.pf.discountUntil'), { type: 'date', value: d.duntil, err: e.duntil, attrs: ' min="' + isoDate(Date.now()) + '"' }) + '</div></div>') +
-      cardHtml(t('ven.pf.variants'), '<div class="card-pad col" style="gap:14px"><div class="field"><span class="label">' + esc(t('ven.pf.colors')) + '</span>' + colors + (e.colors ? '<div class="err">' + esc(t(e.colors)) + '</div>' : '') + '</div>' +
-        field('sizes', t('ven.pf.sizes'), { value: d.sizes, err: e.sizes, hint: t('ven.pf.sizesHint'), dir: 'ltr' }) + '</div>') +
       '</div><aside class="v-form-side">' +
       cardHtml(t('ven.pf.preview'), '<div class="card-pad col" style="gap:12px"><div class="v-preview" data-preview>' + Art.product(previewProduct(d)) + '</div>' +
-        '<div class="strong" data-preview-name>' + esc(L({ en: d.name_en, ar: d.name_ar }) || '—') + '</div>' +
+        '<div class="strong" data-preview-name>' + esc(L({ en: d.name_en, ar: d.name_ar }) || d.name_en || d.name_ar || '—') + '</div>' +
+        '<div class="xs muted" data-preview-pack>' + esc(+d.packQty > 0 ? UI.packLabel({ pack: { qty: +d.packQty, sizes: d.packSizes } }) : '') + '</div>' +
         field('art', t('ven.pf.art'), { type: 'select', options: artOpts, hint: t('ven.pf.artHint') }) +
         '<div class="row row-wrap" style="gap:8px"><label class="btn btn-sm v-upload">' + UI.icon('upload', 'ico-sm') + esc(t('ven.pf.upload')) + '<input type="file" accept="image/*" data-img></label>' +
         (d.image ? '<button type="button" class="btn btn-sm btn-ghost btn-danger" data-rmimg>' + UI.icon('trash', 'ico-sm') + esc(t('ven.pf.removeImg')) + '</button>' : '') + '</div></div>') +
@@ -580,21 +686,23 @@
       '</aside></form>';
   }
   function refreshFormBits(f) {
-    var d = draft.data, pv = f.querySelector('[data-preview]'), nm = f.querySelector('[data-preview-name]');
+    var d = draft.data, pv = f.querySelector('[data-preview]'), nm = f.querySelector('[data-preview-name]'), pk = f.querySelector('[data-preview-pack]'), pc = f.querySelector('[data-packcalc]');
     if (pv) pv.innerHTML = Art.product(previewProduct(d));
-    if (nm) nm.textContent = L({ en: d.name_en, ar: d.name_ar }) || '—';
+    if (nm) nm.textContent = L({ en: d.name_en, ar: d.name_ar }) || d.name_en || d.name_ar || '—';
+    if (pk) pk.textContent = +d.packQty > 0 ? UI.packLabel({ pack: { qty: +d.packQty, sizes: d.packSizes } }) : '';
+    if (pc) pc.innerHTML = packCalc(d);
     var bm = f.querySelector('[data-base-min]'), bp = f.querySelector('[data-base-price]');
-    if (bm) bm.textContent = d.moq ? UI.num(d.moq) + '+' : '—';
+    if (bm) bm.textContent = d.moq ? t('packsN', { n: UI.num(d.moq) }) + '+' : '—';
     if (bp) bp.textContent = +d.price > 0 ? money(d.price) : '—';
   }
   function validateProduct(d, p) {
     var e = {}, isInt = function (x) { return x !== '' && x != null && Number.isInteger(+x); };
-    if (!req(d.name_en)) e.name_en = 'required';
-    if (!req(d.name_ar)) e.name_ar = 'required';
+    if (!req(d.name_en) && !req(d.name_ar)) e.name_en = 'ven.pf.err.nameOne';
     if (!req(d.sku)) e.sku = 'required';
     else if (DB.products.some(function (x) { return x !== p && String(x.sku).toLowerCase() === d.sku.toLowerCase(); })) e.sku = 'ven.pf.err.sku';
     if (!d.colors.length) e.colors = 'ven.pf.err.colors';
-    if (!sizesOf(d.sizes).length) e.sizes = 'required';
+    if (!isInt(d.packQty) || +d.packQty < 1) e.packQty = 'ven.pf.err.int';
+    if (!req(d.packSizes)) e.packSizes = 'required';
     if (!isInt(d.moq) || +d.moq < 1) e.moq = 'ven.pf.err.int';
     if (!(+d.price > 0)) e.price = 'ven.pf.err.price';
     if (!isInt(d.stock) || +d.stock < 0) e.stock = 'ven.pf.err.stock';
@@ -609,13 +717,13 @@
     return e;
   }
   function saveProduct(d, p) {
-    var now = Date.now(), msg;
-    var tiers = [{ min: +d.moq, price: Pricing.round(+d.price) }].concat(d.tiers.map(function (x) { return { min: +x.min, price: Pricing.round(+x.price) }; }));
+    var now = Date.now(), msg, pq = +d.packQty;
+    var tiers = [{ min: +d.moq * pq, price: Pricing.round(+d.price) }].concat(d.tiers.map(function (x) { return { min: +x.min * pq, price: Pricing.round(+x.price) }; }));
     var f = {
       name: { en: d.name_en, ar: d.name_ar }, desc: { en: d.desc_en, ar: d.desc_ar }, fabric: { en: d.fabric_en, ar: d.fabric_ar },
       cat: d.cat, sku: d.sku, art: d.art, image: d.image || '',
       colors: d.colors.map(function (id) { var c = DB.COLORS[id]; return { id: id, en: c.en, ar: c.ar, hex: c.hex }; }),
-      sizes: sizesOf(d.sizes), moq: tiers[0].min, price: tiers[0].price, tiers: tiers, stock: +d.stock,
+      pack: { qty: pq, sizes: String(d.packSizes).trim() }, moq: tiers[0].min, price: tiers[0].price, tiers: tiers, stock: +d.stock * pq,
       discount: +d.dpct > 0 ? { pct: +d.dpct, until: d.duntil ? endOfDay(parseDate(d.duntil)) : null } : null,
       updatedAt: now
     };
@@ -629,6 +737,7 @@
       else if (p.status === 'approved' && DB.settings.approvalOnEdit && changed) { p.status = 'pending'; msg = 'ven.pf.sentBack'; }
       else msg = 'ven.pf.saved';
     }
+    delete p.sizes;
     if (!p.image) delete p.image;
     draft = null; DB.save(); UI.toast(t(msg));
     Router.go(p.status === 'pending' ? '#/products?tab=pending' : '#/products');
@@ -644,7 +753,7 @@
       '<div class="card"><div class="tabs v-tabs">' + OTABS.map(function (k) {
         var n = k === 'all' ? all.length : all.filter(function (o) { return o.status === k; }).length;
         if (!n && (k === 'cancelled' || k === 'returned') && tab !== k) return '';
-        return '<a class="tab' + (k === tab ? ' active' : '') + '" href="' + Router.url('orders', { status: k === 'all' ? '' : k }) + '">' + esc(k === 'all' ? t('all') : t('st.' + k)) + '<span class="count">' + n + '</span></a>';
+        return '<a class="tab' + (k === tab ? ' active' : '') + '" href="' + Router.url('orders', { status: k === 'all' ? '' : k }) + '">' + esc(k === 'all' ? t('all') : k === 'placed' ? t('ven.o.tab.placed') : t('st.' + k)) + '<span class="count">' + n + '</span></a>';
       }).join('') + '</div>' +
       '<div class="toolbar"><label class="search"><input class="input" type="search" data-osearch value="' + esc(orderQ) + '" placeholder="' + esc(t('ven.o.search')) + '" aria-label="' + esc(t('search')) + '">' + UI.icon('search') + '</label></div>' +
       '<div data-olist></div></div>';
@@ -655,41 +764,46 @@
     var q = orderQ.trim().toLowerCase();
     var rows = myOrders().filter(function (o) { return (curOTab === 'all' || o.status === curOTab) && (!q || o.id.toLowerCase().indexOf(q) > -1); });
     if (!rows.length) { box.innerHTML = UI.empty(t('ven.o.empty'), '', 'box'); return; }
-    box.innerHTML = '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(t('order')) + '</th><th>' + esc(t('date')) + '</th><th>' + esc(t('ven.o.itemsH')) + '</th><th>' + esc(t('ven.o.city')) + '</th><th class="end">' + esc(t('ven.o.goods')) + '</th><th class="end">' + esc(t('ven.o.earn')) + '</th><th>' + esc(t('status')) + '</th></tr></thead><tbody>' +
+    box.innerHTML = '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(t('order')) + '</th><th>' + esc(t('date')) + '</th><th>' + esc(t('ven.o.itemsH')) + '</th><th>' + esc(t('ven.o.city')) + '</th><th class="end">' + esc(t('ven.o.goods')) + '</th><th class="end">' + esc(t('ven.o.earn')) + '</th><th>' + esc(t('status')) + '</th><th><span class="hidden">' + esc(t('actions')) + '</span></th></tr></thead><tbody>' +
       rows.map(function (o) {
-        var e = Orders.earnings(o);
+        var e = Orders.earnings(o), a = Orders.acceptState(o), why = cancelNote(o);
         return '<tr class="click" data-href="#/orders/' + encodeURIComponent(o.id) + '"><td class="nowrap"><a class="strong ltr" href="#/orders/' + encodeURIComponent(o.id) + '">' + esc(o.id) + '</a></td><td class="nowrap small">' + esc(UI.date(o.createdAt)) + '</td>' +
           '<td class="nowrap small">' + esc(itemsLabel(o)) + '</td><td class="nowrap">' + esc(Catalog.city(o.address && o.address.city)) + '</td>' +
-          '<td class="end nowrap num">' + esc(money(e.goods)) + '</td><td class="end nowrap num strong">' + esc(money(e.net)) + '</td><td>' + UI.statusBadge(o.status) + '</td></tr>';
+          '<td class="end nowrap num">' + esc(money(e.goods)) + '</td><td class="end nowrap num strong">' + esc(money(e.net)) + '</td>' +
+          '<td>' + UI.statusBadge(o.status) + (a ? '<div class="xs mt-1">' + acceptLeft(o) + '</div>' : '') + (why ? '<div class="xs muted v-reason mt-1">' + esc(why) + '</div>' : '') + '</td>' +
+          '<td class="nowrap">' + (a ? '<div class="row" style="gap:6px">' + acceptButtons(o, true) + '</div>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
   function orderDetail(el, id) {
     var o = myOrder(id);
     if (!o) { el.innerHTML = backLink('#/orders', t('ven.o.back')) + '<div class="card mt-2">' + UI.empty(t('ven.o.notFound'), '', 'box') + '</div>'; return; }
-    var e = Orders.earnings(o), next = Orders.next(o, 'vendor'), units = Orders.units(o);
+    var e = Orders.earnings(o), next = Orders.next(o, 'vendor'), units = Orders.units(o), acc = Orders.acceptState(o), why = cancelNote(o);
     var actions = next.map(function (s) { return '<button type="button" class="btn btn-primary" data-ostatus="' + s + '" data-id="' + esc(o.id) + '">' + UI.icon(s === 'shipped' ? 'truck' : 'check', 'ico-sm') + esc(t('ven.o.do.' + s)) + '</button>'; }).join('');
     var help = needsAction(o) ? t('ven.o.help.' + o.status) : t('ven.o.help.done');
-    var items = '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(t('product')) + '</th><th>' + esc(t('color')) + '</th><th>' + esc(t('size')) + '</th><th class="end">' + esc(t('qty')) + '</th><th class="end">' + esc(t('unitPrice')) + '</th><th class="end">' + esc(t('ven.o.lineTotal')) + '</th></tr></thead><tbody>' +
+    var items = '<div class="table-wrap"><table class="table"><thead><tr><th>' + esc(t('product')) + '</th><th>' + esc(t('ven.o.packCol')) + '</th><th class="end">' + esc(t('ven.o.packsCol')) + '</th><th class="end">' + esc(t('ven.o.pcsCol')) + '</th><th class="end">' + esc(t('unitPrice')) + '</th><th class="end">' + esc(t('ven.o.lineTotal')) + '</th></tr></thead><tbody>' +
       o.items.map(function (it) {
         return '<tr><td><div class="row">' + UI.itemThumb(it) + '<div><div class="strong small">' + esc(L(it.name)) + '</div><div class="xs muted ltr">' + esc(it.sku) + '</div></div></div></td>' +
-          '<td class="nowrap small"><span class="row" style="gap:6px">' + swatch(it.color && it.color.hex || '#ccc') + esc(L(it.color)) + '</span></td><td class="small">' + esc(it.size) + '</td>' +
-          '<td class="end num strong">' + UI.num(it.qty) + '</td><td class="end nowrap num">' + esc(money(it.unitPrice)) + '</td><td class="end nowrap num">' + esc(money(it.lineTotal)) + '</td></tr>';
+          '<td class="small v-packcell">' + packHtml(it) + '</td>' +
+          '<td class="end num strong">' + UI.num(it.packs || 0) + '</td><td class="end num">' + UI.num(it.qty) + '</td><td class="end nowrap num">' + esc(money(it.unitPrice)) + '</td><td class="end nowrap num">' + esc(money(it.lineTotal)) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     var sumRow = function (k, val, cls) { return '<div class="v-sum-row' + (cls ? ' ' + cls : '') + '"><span>' + esc(k) + '</span><span class="num">' + esc(val) + '</span></div>'; };
     var money2 = '<div class="card-pad">' + sumRow(t('ven.o.subtotal'), money(o.subtotal)) + (o.discount ? sumRow(t('ven.o.couponDisc'), '−' + money(o.discount)) : '') +
       sumRow(t('ven.o.goods'), money(e.goods), 'strong') + sumRow(t('ven.o.commission', { pct: o.commissionRate || 0 }), '−' + money(e.commission)) +
       '<div class="v-sum-row v-sum-total"><span>' + esc(t('ven.o.net')) + '</span><span class="num">' + esc(money(e.net)) + '</span></div>' +
       (o.status === 'delivered' ? '<div class="v-sum-row mt-1"><span>' + esc(t('ven.o.payout')) + '</span>' + payoutBadge(o) + '</div>' : '') + '</div>';
-    var delivery = '<div class="card-pad">' + dl([[t('ven.o.city'), Catalog.city(o.address && o.address.city)], [t('ven.o.method'), deliveryName(o.deliveryMethod)], [t('quantity'), UI.num(units) + ' ' + t('pieces')]].concat(o.tracking ? [[t('ven.o.tracking'), o.tracking, 1]] : [])) + '</div>';
+    var delivery = '<div class="card-pad">' + dl([[t('ven.o.city'), Catalog.city(o.address && o.address.city)], [t('ven.o.method'), deliveryName(o.deliveryMethod)], [t('ven.o.packsCol'), t('packsN', { n: UI.num(Orders.packs(o)) })], [t('quantity'), UI.num(units) + ' ' + t('pieces')]].concat(o.tracking ? [[t('ven.o.tracking'), o.tracking, 1]] : [])) + '</div>';
     var tl = '<div class="card-pad"><ul class="timeline">' + o.timeline.map(function (x, i) {
       var last = i === o.timeline.length - 1;
-      return '<li class="done' + (last ? ' current' : '') + '"><div class="t">' + esc(t('st.' + x.status)) + '</div><div class="s">' + esc(UI.dateTime(x.at)) + ' · ' + esc(t('by.' + (x.by || 'system'))) + (x.note ? ' · ' + esc(x.note) : '') + '</div></li>';
+      return '<li class="done' + (last ? ' current' : '') + '"><div class="t">' + esc(t('st.' + x.status)) + '</div><div class="s">' + esc(UI.dateTime(x.at)) + ' · ' + esc(t('by.' + (x.by || 'system'))) + (x.reason ? ' · ' + esc(t('cancel.' + x.reason)) : '') + (x.note ? ' · ' + esc(x.note) : '') + '</div></li>';
     }).join('') + '</ul></div>';
 
     el.innerHTML = backLink('#/orders', t('ven.o.back')) +
       '<div class="page-head mt-1"><div><h2 class="row" style="gap:10px"><span class="ltr">' + esc(o.id) + '</span>' + UI.statusBadge(o.status) + '</h2><p>' + esc(UI.dateTime(o.createdAt)) + ' · ' + esc(itemsLabel(o)) + '</p></div>' +
       '<div class="row row-wrap"><a class="btn" href="invoice.html?order=' + encodeURIComponent(o.id) + '&doc=packing" target="_blank" rel="noopener">' + UI.icon('printer', 'ico-sm') + esc(t('ven.o.packing')) + '</a></div></div>' +
-      '<div class="v-next' + (next.length ? ' on' : '') + '"><div class="grow"><div class="xs muted">' + esc(t('ven.o.nextStep')) + '</div><div class="strong">' + esc(help) + '</div></div>' + (actions ? '<div class="row row-wrap">' + actions + '</div>' : '') + '</div>' +
+      (acc ? '<div class="v-next on v-accept' + (acc.late ? ' late' : '') + '"><div class="grow"><div class="xs muted">' + esc(acc.late ? t('ven.wait.lateH') : t('ven.wait.h')) + '</div><div class="strong">' + esc(t('ven.o.help.placed')) + '</div>' +
+          '<div class="small mt-1">' + acceptLeft(o) + '</div></div><div class="row row-wrap">' + acceptButtons(o) + '</div><div class="v-ff-row">' + ffButton(o) + '</div></div>'
+        : why ? '<div class="notice danger">' + UI.icon('alert') + '<div><div class="strong">' + esc(t('ven.acc.why')) + '</div>' + esc(why) + '</div></div>'
+        : '<div class="v-next' + (next.length ? ' on' : '') + '"><div class="grow"><div class="xs muted">' + esc(t('ven.o.nextStep')) + '</div><div class="strong">' + esc(help) + '</div></div>' + (actions ? '<div class="row row-wrap">' + actions + '</div>' : '') + '</div>') +
       '<div class="v-grid-detail mt-2"><div class="col" style="gap:16px">' + cardHtml(t('ven.o.itemsH'), items) + cardHtml(t('ven.o.timeline'), tl) + '</div>' +
       '<div class="col" style="gap:16px">' + cardHtml(t('ven.o.earn'), money2) + cardHtml(t('ven.o.deliveryH'), delivery) +
       '<div class="notice">' + UI.icon('shield') + '<span>' + esc(t('ven.o.privacy')) + '</span></div></div></div>';
@@ -723,15 +837,15 @@
     if (!lastReport) return;
     var R = lastReport.R, rg = lastReport.rg, stamp = isoDate(rg.from) + '_' + isoDate(rg.to);
     if (kind === 'orders') {
-      var rows = [[t('order'), t('date'), t('status'), t('ven.o.city'), t('ven.o.itemsH'), t('ven.r.units'), t('ven.o.goods'), t('ven.po.rate'), t('ven.r.commission'), t('ven.o.net'), t('ven.o.payout')]];
+      var rows = [[t('order'), t('date'), t('status'), t('ven.o.city'), t('ven.o.itemsH'), t('ven.o.packsCol'), t('ven.r.units'), t('ven.o.goods'), t('ven.po.rate'), t('ven.r.commission'), t('ven.o.net'), t('ven.o.payout')]];
       R.all.slice().sort(function (a, b) { return a.createdAt - b.createdAt; }).forEach(function (o) {
         var e = Orders.earnings(o), valid = Orders.isValid(o);
-        rows.push([o.id, isoDate(o.createdAt), t('st.' + o.status), Catalog.city(o.address && o.address.city), o.items.length, Orders.units(o), valid ? e.goods : 0, o.commissionRate || 0, valid ? e.commission : 0, valid ? e.net : 0, o.status === 'delivered' ? t('po.' + o.payoutStatus) : '']);
+        rows.push([o.id, isoDate(o.createdAt), t('st.' + o.status), Catalog.city(o.address && o.address.city), o.items.map(function (it) { return it.sku + ' × ' + t('packsN', { n: it.packs || 0 }) + ' (' + UI.packLabel(it) + ', ' + it.qty + ' ' + t('pcs') + ')'; }).join(' | '), Orders.packs(o), Orders.units(o), valid ? e.goods : 0, o.commissionRate || 0, valid ? e.commission : 0, valid ? e.net : 0, o.status === 'delivered' ? t('po.' + o.payoutStatus) : '']);
       });
       UI.downloadCSV('jumla-' + v.code + '-orders-' + stamp + '.csv', rows);
     } else {
-      var prow = [[t('sku'), t('product'), t('category'), t('ven.r.units'), t('ven.r.sales')]];
-      R.top.forEach(function (x) { var p = Catalog.byId(x.productId); prow.push([x.sku, p ? L(p.name) : x.name, p ? catName(p.cat) : '', x.units, x.total]); });
+      var prow = [[t('sku'), t('product'), t('category'), t('ven.o.packCol'), t('ven.o.packsCol'), t('ven.r.units'), t('ven.r.sales')]];
+      R.top.forEach(function (x) { var p = Catalog.byId(x.productId); prow.push([x.sku, p ? L(p.name) : x.name, p ? catName(p.cat) : '', p ? UI.packLabel(p) : '', p ? Math.round(x.units / Catalog.packQty(p)) : '', x.units, x.total]); });
       UI.downloadCSV('jumla-' + v.code + '-product-sales-' + stamp + '.csv', prow);
     }
   }
@@ -795,8 +909,16 @@
       '</div><div class="col" style="gap:16px">' +
       cardHtml(t('ven.pr.legal'), '<div class="card-pad">' + dl([[t('ven.pr.code'), v.code, 1], [t('status'), UI.vendorStatusBadge(v.status), 0, 1], [t('crNumber'), v.cr, 1], [t('vatNumber'), v.vat, 1], [t('ven.f.bank'), bankLabel(v.bank)], [t('iban'), v.iban, 1], [t('ven.pr.loginEmail'), user.email, 1]].concat(v.decidedAt ? [[t('ven.pr.since'), UI.date(v.decidedAt)]] : [])) +
         '<div class="notice mt-2">' + UI.icon('shield') + '<span>' + esc(t('ven.pr.legalNote')) + '</span></div></div>') +
-      cardHtml(t('ven.pr.commission'), '<div class="card-pad"><div class="v-big">' + v.commission + '%</div><p class="small muted mt-1">' + esc(t('ven.pr.commissionNote')) + '</p></div>') +
-      '<p class="small muted">' + esc(t('ven.support')) + ': ' + supportLine() + '</p></div></div>';
+      cardHtml(t('ven.pr.commission'), '<div class="card-pad"><div class="v-big">' + UI.num(v.commission) + '%</div><p class="small muted mt-1">' + esc(t('ven.pr.commissionNote')) + ' ' + esc(t('ven.pr.commissionSet')) + '</p>' +
+        (v.agreedAt ? '<p class="xs muted mt-1">' + esc(t('ven.pr.agreedOn', { date: UI.date(v.agreedAt) })) + '</p>' : '') +
+        '<a class="btn btn-sm mt-2" href="index.html#/info/vendor-terms" target="_blank" rel="noopener">' + UI.icon('file', 'ico-sm') + esc(t('ven.pr.agreement')) + '</a></div>') +
+      cardHtml(t('ven.help.h'), '<form class="card-pad col" data-help novalidate style="gap:12px"><p class="small muted">' + esc(t('ven.help.p')) + '</p>' +
+        field('hsubject', t('ven.help.subject'), { value: helpErrs.d && helpErrs.d.hsubject, err: helpErrs.hsubject }) + field('hmessage', t('ven.help.message'), { type: 'textarea', value: helpErrs.d && helpErrs.d.hmessage, err: helpErrs.hmessage }) +
+        '<div class="row row-wrap" style="gap:8px"><button class="btn btn-primary" type="submit">' + esc(t('ven.help.send')) + '</button>' +
+        '<a class="btn btn-ghost" href="index.html#/help" target="_blank" rel="noopener">' + UI.icon('info', 'ico-sm') + esc(t('ven.help.centre')) + '</a>' +
+        '<a class="btn btn-ghost" href="' + esc(Support.whatsapp()) + '" target="_blank" rel="noopener">' + UI.icon('phone', 'ico-sm') + esc(t('ven.help.whatsapp')) + '</a></div>' +
+        '<p class="xs muted">' + supportLine() + '</p></form>') +
+      '</div></div>';
   }
 
   /* ---------- events (delegated, bound once) ---------- */
@@ -816,6 +938,22 @@
         });
         return;
       }
+      if ((b = e.target.closest('[data-accept]'))) {
+        var ao = myOrder(b.dataset.accept); if (!ao || !Orders.acceptState(ao)) return;
+        Orders.accept(ao.id); UI.toast(t('ven.acc.accepted', { id: ao.id })); Router.refresh(); return;
+      }
+      if ((b = e.target.closest('[data-reject]'))) {
+        var ro = myOrder(b.dataset.reject); if (!ro || !Orders.acceptState(ro)) return;
+        UI.promptText(t('ven.acc.rejectQ', { id: ro.id }), { label: t('ven.acc.reasonL'), placeholder: t('ven.acc.reasonPh'), required: true, danger: true, ok: t('rejectOrder') }).then(function (why) {
+          if (!why || !Orders.acceptState(ro)) return;
+          Orders.reject(ro.id, why); UI.toast(t('ven.acc.rejected', { id: ro.id })); Router.refresh();
+        });
+        return;
+      }
+      if ((b = e.target.closest('[data-ff]'))) {
+        var fo = myOrder(b.dataset.ff); if (!fo) return;
+        Orders.fastForward(fo.id); UI.toast(t(fo.status === 'cancelled' ? 'ven.ff.cancelled' : 'ven.ff.reminder')); Router.refresh(); return;
+      }
       if ((b = e.target.closest('[data-ostatus]'))) {
         var id = b.dataset.id, to = b.dataset.ostatus, o = myOrder(id);
         if (!o || Orders.next(o, 'vendor').indexOf(to) < 0) return;
@@ -828,6 +966,13 @@
       if (pf && draft) {
         if (e.target.closest('[data-addtier]')) { draft.data = collectForm(pf); draft.data.tiers.push({ min: '', price: '' }); Router.refresh(); var ins = document.querySelectorAll('[data-tmin]'); if (ins.length) ins[ins.length - 1].focus(); return; }
         if ((b = e.target.closest('[data-deltier]'))) { draft.data = collectForm(pf); draft.data.tiers.splice(+b.dataset.deltier, 1); Router.refresh(); return; }
+        if ((b = e.target.closest('[data-tr]'))) {
+          draft.data = collectForm(pf); var res = translatePair(draft.data, b.dataset.tr);
+          if (res !== 'ar' && res !== 'en') { UI.toast(t(res), 'error'); return; }
+          draft.data.tr[b.dataset.tr] = 1; Router.refresh(); UI.toast(t('ven.tr.done'));
+          var tf = document.querySelector('[name="' + b.dataset.tr + '_' + res + '"]'); if (tf) tf.focus();
+          return;
+        }
         if (e.target.closest('[data-rmimg]')) { draft.data = collectForm(pf); draft.data.image = ''; Router.refresh(); return; }
       }
       var tr = e.target.closest('tr[data-href]');
@@ -844,7 +989,10 @@
       if (f.matches('[data-pform]')) {
         e.preventDefault();
         var p = draft && draft.key !== 'new' ? myProduct(draft.key) : null;
-        draft.data = collectForm(f); draft.errs = validateProduct(draft.data, p);
+        draft.data = collectForm(f);
+        /* only one language has to be typed by hand: fill any empty other language before checking */
+        TR_PAIRS.forEach(function (k) { var r = translatePair(draft.data, k); if (r === 'ar' || r === 'en') draft.data.tr[k] = 1; });
+        draft.errs = validateProduct(draft.data, p);
         if (Object.keys(draft.errs).length) { Router.refresh(); UI.toast(t('ven.err.fix'), 'error'); var bad = document.querySelector('.v-form .invalid, .v-form .err'); if (bad) { bad.scrollIntoView({ block: 'center' }); if (bad.focus) bad.focus(); } return; }
         saveProduct(draft.data, p); return;
       }
@@ -855,6 +1003,13 @@
         v.company = { en: d.companyEn, ar: d.companyAr }; v.contactName = d.contactName; v.phone = d.phone; v.address = d.address; v.city = d.city; v.categories = d.categories;
         user.name = d.contactName; user.phone = d.phone;
         profDraft = null; profErrs = {}; DB.save(); UI.toast(t('saved')); Router.refresh(); return;
+      }
+      if (f.matches('[data-help]')) {
+        e.preventDefault(); var hd = UI.formData(f);
+        helpErrs = check([['hsubject', req(hd.hsubject), 'required'], ['hmessage', req(hd.hmessage), 'required']]);
+        if (Object.keys(helpErrs).length) { helpErrs.d = hd; Router.refresh(); return; }
+        var tk = Support.open({ subject: hd.hsubject.trim(), message: hd.hmessage.trim(), name: L(v.company), contact: v.phone || user.email });
+        helpErrs = {}; UI.toast(t('ven.help.sent', { id: tk.id })); Router.refresh(); return;
       }
       if (f.matches('[data-pw]')) {
         e.preventDefault(); var w = UI.formData(f);
@@ -880,7 +1035,8 @@
       if (el.matches('[data-stock]')) {
         var p = myProduct(el.dataset.stock), n = Number(el.value);
         if (!p) return;
-        if (el.value === '' || !Number.isInteger(n) || n < 0) { el.value = p.stock; UI.toast(t('ven.pf.err.stock'), 'error'); return; }
+        if (el.value === '' || !Number.isInteger(n) || n < 0) { el.value = Catalog.stockPacks(p); UI.toast(t('ven.pf.err.stock'), 'error'); return; }
+        n = n * Catalog.packQty(p);
         if (n === p.stock) return;
         p.stock = n; p.updatedAt = Date.now(); DB.save(); UI.toast(t('ven.p.stockSaved')); Router.refresh(); return;
       }

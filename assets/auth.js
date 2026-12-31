@@ -46,7 +46,9 @@
       'auth.f.loginHint': 'You will use this email and password to sign in to the vendor portal.',
       'auth.review.p': 'Check your details before submitting. You can go back to any step to edit.',
       'auth.review.docs': 'Documents',
-      'auth.terms': 'I agree to the Jumla vendor terms, including a commission of {pct}% on the value of each sale, deducted before payout.',
+      'auth.terms': 'I agree to the Jumla vendor agreement, including a commission of {pct}% on the goods value of each delivered order, deducted before payout. The rate may be adjusted by mutual agreement with the platform.',
+      'auth.terms3': 'I will accept or reject every new order within {h} hours. Orders not answered in time are cancelled automatically and the buyer is refunded.',
+      'auth.termsLink': 'Read the vendor agreement', 'auth.custTerms': 'I agree to the {terms}.',
       'auth.terms2': 'I understand that Jumla handles payment, delivery and customer support, and that buyer details are not shared with vendors.',
       'auth.submitApp': 'Submit application', 'auth.appSent': 'Application submitted',
       'auth.commissionNote': 'Standard commission: {pct}% of goods value per delivered order. No listing or monthly fees.'
@@ -90,7 +92,9 @@
       'auth.f.loginHint': 'ستستخدم هذا البريد وكلمة المرور لتسجيل الدخول إلى بوابة الموردين.',
       'auth.review.p': 'راجع بياناتك قبل الإرسال. يمكنك الرجوع إلى أي خطوة لتعديلها.',
       'auth.review.docs': 'المستندات',
-      'auth.terms': 'أوافق على شروط الموردين في جملة، بما فيها عمولة بنسبة {pct}٪ من قيمة كل عملية بيع تُخصم قبل التحويل.',
+      'auth.terms': 'أوافق على اتفاقية الموردين في جملة، بما فيها عمولة بنسبة {pct}٪ من قيمة البضاعة لكل طلب مُسلَّم تُخصم قبل التحويل، ويمكن تعديل النسبة باتفاق الطرفين مع المنصة.',
+      'auth.terms3': 'ألتزم بقبول كل طلب جديد أو رفضه خلال {h} ساعة، والطلبات التي لا يُرد عليها في الوقت المحدد تُلغى تلقائياً ويُسترد المبلغ للمشتري.',
+      'auth.termsLink': 'اقرأ اتفاقية الموردين', 'auth.custTerms': 'أوافق على {terms}.',
       'auth.terms2': 'أدرك أن جملة تتولى الدفع والتوصيل وخدمة العملاء، وأن بيانات المشترين لا تُشارك مع الموردين.',
       'auth.submitApp': 'إرسال الطلب', 'auth.appSent': 'تم إرسال الطلب',
       'auth.commissionNote': 'العمولة القياسية: {pct}٪ من قيمة البضاعة لكل طلب مُسلَّم. بدون رسوم إدراج أو اشتراك شهري.'
@@ -205,6 +209,8 @@
       '<details class="auth-biz"' + (openBiz ? ' open' : '') + '><summary>' + UI.icon('building') + '<span class="grow">' + esc(t('auth.business')) + ' <span class="muted">(' + esc(t('optional')) + ')</span></span>' + UI.icon('chevronDown', 'ico-sm') + '</summary>' +
       '<div class="col"><p class="xs muted">' + esc(t('auth.businessHint')) + '</p>' + field('register', 'company', t('auth.companyName'), { auto: 'organization' }) +
       '<div class="grid g2 auth-g2">' + field('register', 'vat', t('vatNumber'), { ph: t('auth.vat15'), mode: 'numeric', dir: 'ltr' }) + field('register', 'cr', t('crNumber'), { ph: t('auth.cr10'), mode: 'numeric', dir: 'ltr' }) + '</div></div></details>' +
+      '<label class="check auth-terms"><input type="checkbox" name="terms"' + (s.terms ? ' checked' : '') + '><span>' + esc(t('auth.custTerms', { terms: '#T#' })).replace('#T#', '<a href="index.html#/info/terms" target="_blank" rel="noopener">' + esc(t('terms')) + '</a>') + '</span></label>' +
+      (errOf('register', 'terms') ? '<div class="err small">' + esc(errOf('register', 'terms')) + '</div>' : '') +
       '<button class="btn btn-primary btn-lg btn-block" type="submit">' + esc(t('signUp')) + '</button>' +
       '<p class="small muted center">' + esc(t('auth.haveAccount')) + ' <button type="button" class="linkbtn" data-tab="signin">' + esc(t('signIn')) + '</button></p></form>';
   }
@@ -251,7 +257,8 @@
           row(t('auth.review.docs'), a.docs.map(function (d) { return d.name; }).join(' · '))) +
         sec(3, t('auth.step.contact'), row(t('auth.f.contactName'), a.contactName) + row(t('phone'), a.phone, 'ltr') + row(t('email'), a.email, 'ltr')) +
         '<div class="notice">' + UI.icon('percent') + '<span>' + esc(t('auth.commissionNote', { pct: DB.settings.defaultCommission })) + '</span></div>' +
-        '<label class="check auth-terms"><input type="checkbox" name="terms"' + (a.terms ? ' checked' : '') + '><span>' + esc(t('auth.terms', { pct: DB.settings.defaultCommission })) + ' ' + esc(t('auth.terms2')) + '</span></label>' +
+        '<label class="check auth-terms"><input type="checkbox" name="terms"' + (a.terms ? ' checked' : '') + '><span>' + esc(t('auth.terms', { pct: DB.settings.defaultCommission })) + ' ' + esc(t('auth.terms3', { h: DB.settings.acceptHours || 24 })) + ' ' + esc(t('auth.terms2')) +
+          ' <a href="index.html#/info/vendor-terms" target="_blank" rel="noopener">' + esc(t('auth.termsLink')) + '</a></span></label>' +
         (errOf('vendor', 'terms') ? '<div class="err small">' + esc(errOf('vendor', 'terms')) + '</div>' : '');
     }
     return '<div class="auth-head"><h1>' + esc(t('auth.vendor.h')) + '</h1><p>' + esc(t('auth.vendor.p')) + '</p></div>' + stepsBar() +
@@ -328,7 +335,7 @@
       state.formErr.register = '';
       var ok = check('register', [['name', req(s.name), 'required'], ['email', req(s.email), 'required'], ['email', Valid.email(s.email), 'auth.err.email'], ['email', !emailTaken(s.email), 'err.emailUsed'],
         ['phone', req(s.phone), 'required'], ['phone', Valid.phone(s.phone), 'auth.err.phone'], ['password', String(s.password || '').length >= 6, 'auth.err.password'],
-        ['vat', !s.vat || Valid.vat15(s.vat), 'auth.err.vat15'], ['cr', !s.cr || Valid.cr(s.cr), 'auth.err.cr']]);
+        ['vat', !s.vat || Valid.vat15(s.vat), 'auth.err.vat15'], ['cr', !s.cr || Valid.cr(s.cr), 'auth.err.cr'], ['terms', !!s.terms, 'auth.err.terms']]);
       if (!ok) { render(); focusFirstError(); return; }
       var r = Auth.registerCustomer({ name: s.name, email: s.email, phone: s.phone, password: s.password, company: s.company, vat: digits(s.vat), cr: digits(s.cr) });
       if (!r.ok) { state.formErr.register = r.error; render(); return; }

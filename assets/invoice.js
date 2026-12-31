@@ -8,6 +8,9 @@
      packing packing slip, no prices (admin: full address · vendor: city only)
    Admin editor (&edit=1): every change lives in order.invoiceEdit — the order's own
    financial fields are never touched. The document renders order ⊕ invoiceEdit.
+   Goods are sold by the pack: a product line carries pack {qty, sizes} and packs; qty stays
+   in pieces and the unit price is per piece, so qty × unit (and every total / VAT / QR) is
+   the same as before. Added custom lines have no pack and are edited as a plain quantity.
    The seller on every document is always the platform (DB.settings.company).
    ========================================================================== */
 (function () {
@@ -20,9 +23,9 @@
       'inv.seller': 'Seller', 'inv.buyer': 'Buyer', 'inv.invoiceNo': 'Invoice number', 'inv.orderNo': 'Order number', 'inv.receiptNo': 'Receipt number',
       'inv.issueDate': 'Issue date & time', 'inv.hijri': 'Hijri date', 'inv.supplyDate': 'Supply date', 'inv.date': 'Date',
       'inv.name': 'Name', 'inv.company': 'Company', 'inv.vatNo': 'VAT number', 'inv.crNo': 'CR number', 'inv.address': 'Address', 'inv.customer': 'Customer',
-      'inv.no': '#', 'inv.desc': 'Description', 'inv.sku': 'SKU', 'inv.qty': 'Qty', 'inv.unitEx': 'Unit price excl. VAT', 'inv.taxable': 'Taxable amount',
+      'inv.no': '#', 'inv.desc': 'Description', 'inv.sku': 'SKU', 'inv.qty': 'Qty (pcs)', 'inv.unitEx': 'Price per piece excl. VAT', 'inv.taxable': 'Taxable amount',
       'inv.vatRate': 'VAT rate', 'inv.vatAmt': 'VAT amount', 'inv.lineTotal': 'Total incl. VAT', 'inv.item': 'Item', 'inv.price': 'Price', 'inv.total': 'Total',
-      'inv.color': 'Color', 'inv.size': 'Size',
+      'inv.packs': 'Packs', 'inv.pcs': 'Pieces', 'inv.totalPacks': 'Total packs', 'inv.perPc': 'Price per piece',
       'inv.totalEx': 'Total excl. VAT', 'inv.discount': 'Discount', 'inv.delivery': 'Delivery', 'inv.totalTaxable': 'Total taxable amount',
       'inv.totalVat': 'Total VAT {pct}%', 'inv.totalDue': 'Total amount due incl. VAT', 'inv.subtotal': 'Subtotal', 'inv.vatLine': 'VAT {pct}%',
       'inv.totalPaid': 'Total paid', 'inv.amountDue': 'Amount due', 'inv.sar': 'SAR', 'inv.amountsIn': 'All amounts in Saudi riyals (SAR)',
@@ -39,7 +42,7 @@
       'inv.na.title': 'Not available', 'inv.na.text': 'This document is not available for your account.',
       'inv.ed.title': 'Edit invoice', 'inv.ed.sub': 'Changes show instantly on the document. The order itself stays as placed.',
       'inv.ed.doc': 'Document', 'inv.ed.items': 'Line items', 'inv.ed.amounts': 'Amounts', 'inv.ed.details': 'Invoice details', 'inv.ed.buyer': 'Buyer', 'inv.ed.notes': 'Notes on the document', 'inv.ed.show': 'Show on document',
-      'inv.ed.lang': 'Receipt language', 'inv.ed.descEn': 'Description (English)', 'inv.ed.descAr': 'Description (Arabic)', 'inv.ed.unit': 'Unit price', 'inv.ed.line': 'Line {n}',
+      'inv.ed.lang': 'Receipt language', 'inv.ed.descEn': 'Description (English)', 'inv.ed.descAr': 'Description (Arabic)', 'inv.ed.unit': 'Unit price', 'inv.ed.line': 'Line {n}', 'inv.ed.packs': 'Packs', 'inv.ed.pcsEq': '= {n} pcs',
       'inv.ed.addLine': 'Add line', 'inv.ed.removeLine': 'Remove line', 'inv.ed.newLineEn': 'Additional item', 'inv.ed.newLineAr': 'بند إضافي',
       'inv.ed.vatRate': 'VAT rate (%)', 'inv.ed.issuedAt': 'Issue date & time', 'inv.ed.buyerAddr': 'Buyer address', 'inv.ed.notesPh': 'e.g. Delivered in two cartons',
       'inv.ed.showSku': 'SKU column', 'inv.ed.showQr': 'ZATCA QR code', 'inv.ed.showBank': 'Bank details', 'inv.ed.showStamp': 'Stamp & signature', 'inv.ed.showTerms': 'Terms & footer',
@@ -54,9 +57,9 @@
       'inv.seller': 'البائع', 'inv.buyer': 'المشتري', 'inv.invoiceNo': 'رقم الفاتورة', 'inv.orderNo': 'رقم الطلب', 'inv.receiptNo': 'رقم الإيصال',
       'inv.issueDate': 'تاريخ ووقت الإصدار', 'inv.hijri': 'التاريخ الهجري', 'inv.supplyDate': 'تاريخ التوريد', 'inv.date': 'التاريخ',
       'inv.name': 'الاسم', 'inv.company': 'المنشأة', 'inv.vatNo': 'الرقم الضريبي', 'inv.crNo': 'رقم السجل التجاري', 'inv.address': 'العنوان', 'inv.customer': 'العميل',
-      'inv.no': 'م', 'inv.desc': 'الوصف', 'inv.sku': 'رمز المنتج', 'inv.qty': 'الكمية', 'inv.unitEx': 'سعر الوحدة غير شامل الضريبة', 'inv.taxable': 'المبلغ الخاضع للضريبة',
+      'inv.no': 'م', 'inv.desc': 'الوصف', 'inv.sku': 'رمز المنتج', 'inv.qty': 'الكمية (قطعة)', 'inv.unitEx': 'سعر القطعة غير شامل الضريبة', 'inv.taxable': 'المبلغ الخاضع للضريبة',
       'inv.vatRate': 'نسبة الضريبة', 'inv.vatAmt': 'مبلغ الضريبة', 'inv.lineTotal': 'الإجمالي شامل الضريبة', 'inv.item': 'الصنف', 'inv.price': 'السعر', 'inv.total': 'الإجمالي',
-      'inv.color': 'اللون', 'inv.size': 'المقاس',
+      'inv.packs': 'العبوات', 'inv.pcs': 'القطع', 'inv.totalPacks': 'إجمالي العبوات', 'inv.perPc': 'سعر القطعة',
       'inv.totalEx': 'الإجمالي غير شامل الضريبة', 'inv.discount': 'الخصم', 'inv.delivery': 'التوصيل', 'inv.totalTaxable': 'إجمالي المبلغ الخاضع للضريبة',
       'inv.totalVat': 'إجمالي ضريبة القيمة المضافة {pct}٪', 'inv.totalDue': 'إجمالي المبلغ المستحق شامل الضريبة', 'inv.subtotal': 'المجموع الفرعي', 'inv.vatLine': 'ضريبة القيمة المضافة {pct}٪',
       'inv.totalPaid': 'إجمالي المدفوع', 'inv.amountDue': 'المبلغ المستحق', 'inv.sar': 'ر.س', 'inv.amountsIn': 'جميع المبالغ بالريال السعودي',
@@ -73,7 +76,7 @@
       'inv.na.title': 'غير متاح', 'inv.na.text': 'هذا المستند غير متاح لحسابك.',
       'inv.ed.title': 'تحرير الفاتورة', 'inv.ed.sub': 'تظهر التعديلات فوراً على المستند، ويبقى الطلب الأصلي كما هو.',
       'inv.ed.doc': 'المستند', 'inv.ed.items': 'البنود', 'inv.ed.amounts': 'المبالغ', 'inv.ed.details': 'بيانات الفاتورة', 'inv.ed.buyer': 'المشتري', 'inv.ed.notes': 'ملاحظات تظهر في المستند', 'inv.ed.show': 'إظهار في المستند',
-      'inv.ed.lang': 'لغة الإيصال', 'inv.ed.descEn': 'الوصف (إنجليزي)', 'inv.ed.descAr': 'الوصف (عربي)', 'inv.ed.unit': 'سعر الوحدة', 'inv.ed.line': 'البند {n}',
+      'inv.ed.lang': 'لغة الإيصال', 'inv.ed.descEn': 'الوصف (إنجليزي)', 'inv.ed.descAr': 'الوصف (عربي)', 'inv.ed.unit': 'سعر الوحدة', 'inv.ed.line': 'البند {n}', 'inv.ed.packs': 'العبوات', 'inv.ed.pcsEq': '= {n} قطعة',
       'inv.ed.addLine': 'إضافة بند', 'inv.ed.removeLine': 'حذف البند', 'inv.ed.newLineEn': 'Additional item', 'inv.ed.newLineAr': 'بند إضافي',
       'inv.ed.vatRate': 'نسبة الضريبة (٪)', 'inv.ed.issuedAt': 'تاريخ ووقت الإصدار', 'inv.ed.buyerAddr': 'عنوان المشتري', 'inv.ed.notesPh': 'مثال: تم التسليم في كرتونين',
       'inv.ed.showSku': 'عمود رمز المنتج', 'inv.ed.showQr': 'رمز الاستجابة السريعة (هيئة الزكاة)', 'inv.ed.showBank': 'البيانات البنكية', 'inv.ed.showStamp': 'الختم والتوقيع', 'inv.ed.showTerms': 'الشروط والتذييل',
@@ -135,7 +138,7 @@
       lang: '',
       paper: 'a4',
       items: o.items.map(function (it) {
-        return { en: it.name && it.name.en || '', ar: it.name && it.name.ar || '', sku: it.sku || '', color: it.color ? { en: it.color.en, ar: it.color.ar } : null, size: it.size || '', qty: it.qty, unit: it.unitPrice };
+        return { en: it.name && it.name.en || '', ar: it.name && it.name.ar || '', sku: it.sku || '', pack: it.pack ? { qty: it.pack.qty, sizes: it.pack.sizes || '' } : null, packs: it.packs || 0, qty: it.qty, unit: it.unitPrice };
       }),
       discount: o.discount || 0, shipping: o.shipping || 0, vatRate: round((o.vatRate == null ? DB.settings.vatRate : o.vatRate) * 100),
       invoiceNo: o.invoiceNo || '', issuedAt: o.createdAt,
@@ -153,7 +156,19 @@
       else d[k] = clone(e[k]);
     });
     if (params.type === 'zatca' || params.type === 'simple') d.type = params.type;
+    d.items = d.items.map(normItem);
     return d;
+  }
+  /* bring a line to the pack shape. A line saved by an older editor (colour/size, no pack) borrows the pack of the
+     order line with the same SKU when its quantity is a whole number of packs; otherwise it stays a plain line. */
+  function normItem(it) {
+    var x = { en: it.en || '', ar: it.ar || '', sku: it.sku || '', pack: it.pack ? { qty: num(it.pack.qty) || 1, sizes: it.pack.sizes || '' } : null, packs: num(it.packs), qty: num(it.qty), unit: num(it.unit) };
+    if (!x.pack && x.sku) {
+      var src = order.items.filter(function (o) { return o.sku === x.sku && o.pack; })[0];
+      if (src && src.pack.qty && x.qty % src.pack.qty === 0) x.pack = { qty: src.pack.qty, sizes: src.pack.sizes || '' };
+    }
+    if (x.pack) x.packs = x.qty / x.pack.qty;
+    return x;
   }
 
   function calc(d) {
@@ -185,12 +200,20 @@
   }
   function kv(key, valueHtml, cls) { return '<div class="kv ' + (cls || '') + '"><div class="k">' + bi(key) + '</div><div class="v">' + valueHtml + '</div></div>'; }
   function ltr(v) { return '<span dir="ltr" class="n">' + esc(v) + '</span>'; }
-  function variant(it, lang) {
-    var parts = [];
-    if (it.color) parts.push(lang ? esc(it.color[lang] || it.color.en) : esc(it.color.en) + ' / <span lang="ar" dir="rtl">' + esc(it.color.ar) + '</span>');
-    if (it.size) parts.push('<span dir="ltr">' + esc(it.size) + '</span>');
-    return parts.join(' · ');
+  /* "Pack of 12 · S-2, M-3, …" — lang '' gives English / Arabic side by side (tax invoice); sizes always LTR */
+  function packDesc(it, lang) {
+    if (!it.pack) return '';
+    var n = it.pack.qty, sizes = it.pack.sizes ? ' · <span dir="ltr">' + esc(it.pack.sizes) + '</span>' : '';
+    return (lang ? esc(tl(lang, 'packOf', { n: n })) : esc(tl('en', 'packOf', { n: n })) + ' / <span lang="ar" dir="rtl">' + esc(tl('ar', 'packOf', { n: n })) + '</span>') + sizes;
   }
+  /* "4 packs" (bilingual when lang is '') */
+  function packsTxt(it, lang) {
+    if (!it.pack) return '';
+    var n = UI.num(it.packs);
+    return lang ? esc(tl(lang, 'packsN', { n: n })) : esc(tl('en', 'packsN', { n: n })) + ' · <span lang="ar" dir="rtl">' + esc(tl('ar', 'packsN', { n: n })) + '</span>';
+  }
+  /* quantity cell of a table: pieces, with the packs under it */
+  function qtyCell(it, l, lang) { return '<div class="strong">' + esc(UI.num(l.qty)) + '</div>' + (it.pack ? '<div class="it-qp">' + packsTxt(it, lang) + '</div>' : ''); }
 
   /* ---------- ZATCA tax invoice, A4 ---------- */
   function taxA4(d, c) {
@@ -220,9 +243,9 @@
     var rows = c.lines.map(function (l, i) {
       var it = l.it;
       return '<tr><td class="n c">' + (i + 1) + '</td>' +
-        '<td class="desc"><div class="it-en">' + esc(it.en) + '</div>' + (it.ar ? '<div class="it-ar" lang="ar" dir="rtl">' + esc(it.ar) + '</div>' : '') + (variant(it) ? '<div class="it-var">' + variant(it) + '</div>' : '') + '</td>' +
+        '<td class="desc"><div class="it-en">' + esc(it.en) + '</div>' + (it.ar ? '<div class="it-ar" lang="ar" dir="rtl">' + esc(it.ar) + '</div>' : '') + (it.pack ? '<div class="it-var">' + packDesc(it) + '</div>' : '') + '</td>' +
         (sku ? '<td class="sku" dir="ltr">' + esc(it.sku) + '</td>' : '') +
-        '<td class="n">' + esc(UI.num(l.qty)) + '</td><td class="n">' + fmt(l.unit) + '</td><td class="n">' + fmt(l.taxable) + '</td>' +
+        '<td class="n">' + qtyCell(it, l, '') + '</td><td class="n">' + fmt(l.unit) + '</td><td class="n">' + fmt(l.taxable) + '</td>' +
         '<td class="n">' + esc(c.rate) + '%</td><td class="n">' + fmt(l.vat) + '</td><td class="n strong">' + fmt(l.total) + '</td></tr>';
     }).join('');
     var table = '<table class="d-items"><thead><tr>' + th('inv.no', 'c') + th('inv.desc') + (sku ? th('inv.sku') : '') + th('inv.qty', 'n') + th('inv.unitEx', 'n') + th('inv.taxable', 'n') + th('inv.vatRate', 'n') + th('inv.vatAmt', 'n') + th('inv.lineTotal', 'n') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
@@ -275,8 +298,9 @@
     var items = c.lines.map(function (l) {
       var it = l.it;
       return '<div class="r-item"><div class="it-en">' + esc(it.en) + '</div>' + (it.ar ? '<div class="it-ar" lang="ar" dir="rtl">' + esc(it.ar) + '</div>' : '') +
-        ((variant(it) || (d.show.sku && it.sku)) ? '<div class="it-var">' + variant(it) + (d.show.sku && it.sku ? (variant(it) ? ' · ' : '') + '<span dir="ltr">' + esc(it.sku) + '</span>' : '') + '</div>' : '') +
-        '<div class="r-calc n" dir="ltr"><span>' + esc(UI.num(l.qty)) + ' × ' + fmt(l.unit) + '</span><span>' + fmt(l.taxable) + '</span></div>' +
+        (it.pack ? '<div class="it-var">' + packDesc(it) + '</div>' : '') +
+        ((it.pack || (d.show.sku && it.sku)) ? '<div class="it-var">' + [packsTxt(it), d.show.sku && it.sku ? '<span dir="ltr">' + esc(it.sku) + '</span>' : ''].filter(Boolean).join(' · ') + '</div>' : '') +
+        '<div class="r-calc n" dir="ltr"><span>' + esc(UI.num(l.qty)) + ' pcs × ' + fmt(l.unit) + '</span><span>' + fmt(l.taxable) + '</span></div>' +
         '<div class="r-calc sub n" dir="ltr"><span>VAT ' + esc(c.rate) + '% ' + fmt(l.vat) + '</span><span class="strong">' + fmt(l.total) + '</span></div></div>';
     }).join('');
     return '<article class="doc doc-roll doc-tax" dir="ltr" lang="en">' +
@@ -313,10 +337,14 @@
         [t('inv.payMethod'), esc(payName(order.payment.method, lang))], [t('inv.payStatus'), esc(t('pay.' + d.payStatus))]
       ];
       var lines = c.lines.map(function (l) {
-        var it = l.it, name = esc(it[lang] || it.en || it.ar), v = variant(it, lang), sku = d.show.sku && it.sku ? '<span dir="ltr">' + esc(it.sku) + '</span>' : '';
+        var it = l.it, name = esc(it[lang] || it.en || it.ar), v = packDesc(it, lang), sku = d.show.sku && it.sku ? '<span dir="ltr">' + esc(it.sku) + '</span>' : '';
+        if (roll) {
+          var rsub = [packsTxt(it, lang), sku].filter(Boolean).join(' · ');
+          return '<div class="r-item"><div class="strong">' + name + '</div>' + (v ? '<div class="it-var">' + v + '</div>' : '') + (rsub ? '<div class="it-var">' + rsub + '</div>' : '') +
+            '<div class="r-calc n" dir="ltr"><span>' + esc(UI.num(l.qty)) + ' ' + esc(t('pcs')) + ' × ' + fmt(l.unit) + '</span><span class="strong">' + fmt(l.taxable) + '</span></div></div>';
+        }
         var sub = [v, sku].filter(Boolean).join(' · ');
-        if (roll) return '<div class="r-item"><div class="strong">' + name + '</div>' + (sub ? '<div class="it-var">' + sub + '</div>' : '') + '<div class="r-calc n" dir="ltr"><span>' + esc(UI.num(l.qty)) + ' × ' + fmt(l.unit) + '</span><span class="strong">' + fmt(l.taxable) + '</span></div></div>';
-        return '<tr><td><div class="strong">' + name + '</div>' + (sub ? '<div class="it-var">' + sub + '</div>' : '') + '</td><td class="n">' + esc(UI.num(l.qty)) + '</td><td class="n">' + cur(l.unit) + '</td><td class="n strong">' + cur(l.taxable) + '</td></tr>';
+        return '<tr><td><div class="strong">' + name + '</div>' + (sub ? '<div class="it-var">' + sub + '</div>' : '') + '</td><td class="n">' + qtyCell(it, l, lang) + '</td><td class="n">' + cur(l.unit) + '</td><td class="n strong">' + cur(l.taxable) + '</td></tr>';
       }).join('');
       var tot = '<div class="s-totals">' +
         '<div class="tr"><span>' + esc(t('inv.subtotal')) + '</span>' + cur(c.subtotal) + '</div>' +
@@ -337,7 +365,7 @@
       return '<article class="doc doc-a4 doc-simple" dir="' + dir + '" lang="' + lang + '">' +
         '<header class="d-head">' + brandBlock(lang) + '<div class="d-title"><h1>' + esc(t('inv.receipt')) + '</h1><div class="d-no n" dir="ltr">' + esc(d.invoiceNo) + '</div></div></header>' +
         '<section class="s-meta">' + meta.map(function (m) { return '<div><div class="k">' + esc(m[0]) + '</div><div class="v">' + m[1] + '</div></div>'; }).join('') + '</section>' +
-        '<table class="d-items s-items"><thead><tr><th>' + esc(t('inv.item')) + '</th><th class="n">' + esc(t('inv.qty')) + '</th><th class="n">' + esc(t('inv.price')) + '</th><th class="n">' + esc(t('inv.total')) + '</th></tr></thead><tbody>' + lines + '</tbody></table>' +
+        '<table class="d-items s-items"><thead><tr><th>' + esc(t('inv.item')) + '</th><th class="n">' + esc(t('inv.qty')) + '</th><th class="n">' + esc(t('inv.perPc')) + '</th><th class="n">' + esc(t('inv.total')) + '</th></tr></thead><tbody>' + lines + '</tbody></table>' +
         '<section class="s-bottom"><div class="s-left">' + foot + '</div>' + tot + '</section>' + footer(d, lang) + '</article>';
     });
   }
@@ -346,7 +374,7 @@
   function packingDoc(lang) {
     return inLang(lang, function () {
       var vendor = user.role === 'vendor', a = order.address || {};
-      var units = Orders.units(order), dir = lang === 'ar' ? 'rtl' : 'ltr';
+      var units = Orders.units(order), packs = Orders.packs(order), dir = lang === 'ar' ? 'rtl' : 'ltr';
       var ship = vendor
         ? '<div class="k">' + esc(t('inv.destCity')) + '</div><div class="p-city">' + esc(cityName(a.city, lang)) + '</div>'
         : '<div class="k">' + esc(t('inv.shipTo')) + '</div><div class="strong" dir="auto">' + esc(a.name || '') + '</div>' + (order.buyer && order.buyer.company ? '<div dir="auto">' + esc(order.buyer.company) + '</div>' : '') +
@@ -354,8 +382,8 @@
           '<div>' + esc(cityName(a.city, lang)) + (a.postal ? ' <span dir="ltr">' + esc(a.postal) + '</span>' : '') + '</div>' + (a.phone ? '<div dir="ltr" class="n p-phone">' + esc(a.phone) + '</div>' : '');
       var rows = order.items.map(function (it, i) {
         return '<tr><td class="c"><span class="p-box"></span></td><td class="n c">' + (i + 1) + '</td><td class="p-th">' + UI.itemThumb(it) + '</td>' +
-          '<td><div class="strong">' + esc(L(it.name)) + '</div></td><td class="sku" dir="ltr">' + esc(it.sku) + '</td>' +
-          '<td>' + esc(L(it.color)) + '</td><td dir="ltr" class="p-size">' + esc(it.size) + '</td><td class="n strong p-qty">' + esc(UI.num(it.qty)) + '</td></tr>';
+          '<td><div class="strong">' + esc(L(it.name)) + '</div>' + (it.pack ? '<div class="it-var">' + packDesc(it, lang) + '</div>' : '') + '</td><td class="sku" dir="ltr">' + esc(it.sku) + '</td>' +
+          '<td class="n strong p-qty">' + esc(UI.num(it.packs || 0)) + '</td><td class="n p-pcs">' + esc(UI.num(it.qty)) + '</td></tr>';
       }).join('');
       return '<article class="doc doc-a4 doc-packing" dir="' + dir + '" lang="' + lang + '">' +
         '<header class="d-head">' + brandBlock(lang) + '<div class="d-title"><h1>' + esc(t('inv.packing')) + '</h1><div class="d-no n" dir="ltr">' + esc(order.id) + '</div></div></header>' +
@@ -365,8 +393,8 @@
           '<div><div class="k">' + esc(t('inv.deliveryMethod')) + '</div><div class="v">' + esc(deliveryName(order.deliveryMethod, lang)) + '</div></div>' +
           (order.tracking ? '<div><div class="k">' + esc(t('inv.tracking')) + '</div><div class="v n" dir="ltr">' + esc(order.tracking) + '</div></div>' : '') +
         '</div></section>' +
-        '<table class="d-items p-items"><thead><tr><th class="c">' + esc(t('inv.check')) + '</th><th class="c">' + esc(t('inv.no')) + '</th><th></th><th>' + esc(t('inv.item')) + '</th><th>' + esc(t('inv.sku')) + '</th><th>' + esc(t('inv.color')) + '</th><th>' + esc(t('inv.size')) + '</th><th class="n">' + esc(t('inv.qty')) + '</th></tr></thead><tbody>' + rows + '</tbody>' +
-        '<tfoot><tr><td colspan="7" class="strong">' + esc(t('inv.pieces')) + ' · ' + esc(t('inv.lines')) + ' ' + order.items.length + '</td><td class="n strong p-qty">' + esc(UI.num(units)) + '</td></tr></tfoot></table>' +
+        '<table class="d-items p-items"><thead><tr><th class="c">' + esc(t('inv.check')) + '</th><th class="c">' + esc(t('inv.no')) + '</th><th></th><th>' + esc(t('inv.item')) + '</th><th>' + esc(t('inv.sku')) + '</th><th class="n">' + esc(t('inv.packs')) + '</th><th class="n">' + esc(t('inv.pcs')) + '</th></tr></thead><tbody>' + rows + '</tbody>' +
+        '<tfoot><tr><td colspan="5" class="strong">' + esc(t('inv.totalPacks')) + ' / ' + esc(t('inv.pieces')) + ' · ' + esc(t('inv.lines')) + ' ' + order.items.length + '</td><td class="n strong p-qty">' + esc(UI.num(packs)) + '</td><td class="n strong p-pcs">' + esc(UI.num(units)) + '</td></tr></tfoot></table>' +
         '<section class="p-sign"><div><div class="k">' + esc(t('inv.packedBy')) + '</div><div class="line"></div></div><div><div class="k">' + esc(t('inv.checkedBy')) + '</div><div class="line"></div></div><div><div class="k">' + esc(t('inv.date')) + '</div><div class="line"></div></div></section>' +
         '</article>';
     });
@@ -420,7 +448,10 @@
         '<button type="button" class="btn btn-ghost btn-icon btn-sm btn-danger" data-del="' + i + '" aria-label="' + esc(t('inv.ed.removeLine')) + '" title="' + esc(t('inv.ed.removeLine')) + '">' + UI.icon('trash', 'ico-sm') + '</button></div>' +
         '<input class="input input-sm" data-i="' + i + '" data-f="en" dir="ltr" lang="en" value="' + esc(it.en) + '" placeholder="' + esc(t('inv.ed.descEn')) + '" aria-label="' + esc(t('inv.ed.descEn')) + '">' +
         '<input class="input input-sm" data-i="' + i + '" data-f="ar" dir="rtl" lang="ar" value="' + esc(it.ar) + '" placeholder="' + esc(t('inv.ed.descAr')) + '" aria-label="' + esc(t('inv.ed.descAr')) + '">' +
-        '<div class="ed-qp"><label><span class="xs muted">' + esc(t('qty')) + '</span><input class="input input-sm n" type="number" min="0" step="1" inputmode="numeric" data-i="' + i + '" data-f="qty" value="' + esc(it.qty) + '"></label>' +
+        (it.pack ? '<div class="xs muted ed-pack">' + packDesc(it, I18n.lang) + '</div>' : '') +
+        '<div class="ed-qp">' + (it.pack
+          ? '<label><span class="xs muted">' + esc(t('inv.ed.packs')) + ' <span class="n" data-pcs="' + i + '">' + esc(t('inv.ed.pcsEq', { n: UI.num(it.qty) })) + '</span></span><input class="input input-sm n" type="number" min="0" step="1" inputmode="numeric" data-i="' + i + '" data-f="packs" value="' + esc(it.packs) + '"></label>'
+          : '<label><span class="xs muted">' + esc(t('qty')) + '</span><input class="input input-sm n" type="number" min="0" step="1" inputmode="numeric" data-i="' + i + '" data-f="qty" value="' + esc(it.qty) + '"></label>') +
         '<label><span class="xs muted">' + esc(t('inv.ed.unit')) + ' · ' + esc(t('exVat')) + '</span><input class="input input-sm n" type="number" min="0" step="0.01" inputmode="decimal" data-i="' + i + '" data-f="unit" value="' + esc(it.unit) + '"></label></div></div>';
     }).join('') || '<p class="small muted">' + esc(t('inv.ed.noLines')) + '</p>';
   }
@@ -525,8 +556,10 @@
     if (el.dataset.i != null) {
       var it = S.items[+el.dataset.i]; if (!it) return;
       var f = el.dataset.f;
-      it[f] = f === 'qty' || f === 'unit' ? (el.value === '' ? 0 : num(el.value)) : el.value;
-      if (f === 'qty' || f === 'unit') S.lockedVat = null;
+      var numeric = f === 'qty' || f === 'unit' || f === 'packs';
+      it[f] = numeric ? (el.value === '' ? 0 : num(el.value)) : el.value;
+      if (f === 'packs' && it.pack) { it.qty = it.packs * it.pack.qty; var pe = app.querySelector('[data-pcs="' + el.dataset.i + '"]'); if (pe) pe.textContent = t('inv.ed.pcsEq', { n: UI.num(it.qty) }); }
+      if (numeric) S.lockedVat = null;
       markDirty(); renderDoc(); return;
     }
     var k = el.dataset.k; if (!k || el.type === 'radio' || el.type === 'checkbox') return;
@@ -568,7 +601,7 @@
     var del = e.target.closest('[data-del]');
     if (del) { S.items.splice(+del.dataset.del, 1); S.lockedVat = null; markDirty(); redrawItems(); renderDoc(); return; }
     if (e.target.closest('[data-add]')) {
-      S.items.push({ en: t('inv.ed.newLineEn'), ar: t('inv.ed.newLineAr'), sku: '', color: null, size: '', qty: 1, unit: 0 });
+      S.items.push({ en: t('inv.ed.newLineEn'), ar: t('inv.ed.newLineAr'), sku: '', pack: null, packs: 0, qty: 1, unit: 0 });
       S.lockedVat = null; markDirty(); redrawItems(); renderDoc();
       var last = app.querySelector('[data-items] .ed-item:last-child [data-f="en"]'); if (last) { last.focus(); last.select(); }
       return;
@@ -585,7 +618,7 @@
     var o = Orders.byId(order.id); if (!o) return;
     o.invoiceEdit = {
       type: S.type, lang: S.lang || '', paper: S.paper,
-      items: S.items.map(function (it) { return { en: String(it.en || ''), ar: String(it.ar || ''), sku: it.sku || '', color: it.color ? clone(it.color) : null, size: it.size || '', qty: num(it.qty), unit: round(num(it.unit)) }; }),
+      items: S.items.map(function (it) { return { en: String(it.en || ''), ar: String(it.ar || ''), sku: it.sku || '', pack: it.pack ? clone(it.pack) : null, packs: it.pack ? num(it.packs) : 0, qty: num(it.qty), unit: round(num(it.unit)) }; }),
       discount: round(num(S.discount)), shipping: round(num(S.shipping)), vatRate: num(S.vatRate),
       invoiceNo: String(S.invoiceNo).trim(), issuedAt: S.issuedAt,
       buyer: clone(S.buyer), notes: S.notes || '', payStatus: S.payStatus, show: clone(S.show),

@@ -1,8 +1,9 @@
 /* ==========================================================================
    Jumla — customer account (account.js)
-   Routes: #/orders · #/orders/<id> · #/addresses · #/profile
-   Customer-facing: the seller is always Jumla. Only UI.sourceBadge() may hint
-   at where goods come from — never Catalog.sellerName().
+   Routes: #/orders · #/orders/<id> · #/support · #/addresses · #/profile
+   Customer-facing: the whole store is one seller (Jumla). Nothing on these
+   screens may hint at who supplies an item — no vendor name, no source badge,
+   no vendor/system actor or vendor note in the order history.
    ========================================================================== */
 (function () {
   'use strict';
@@ -15,7 +16,7 @@
       'acc.tile.orders': 'Total orders', 'acc.tile.active': 'In progress', 'acc.tile.spent': 'Total spent', 'acc.tile.spentNote': 'Incl. VAT, excluding cancelled and returned orders',
       'acc.f.all': 'All', 'acc.f.active': 'In progress', 'acc.f.delivered': 'Delivered', 'acc.f.closed': 'Cancelled & returned',
       'acc.search': 'Search by order number or product',
-      'acc.items': '{n} items · {u} pieces', 'acc.more': '+{n}',
+      'acc.items': '{n} items · {p} packs · {u} pieces', 'acc.more': '+{n}',
       'acc.view': 'View details',
       'acc.empty.title': 'No orders yet', 'acc.empty.text': 'Browse wholesale clothing and place your first order.', 'acc.empty.cta': 'Start shopping',
       'acc.noMatch': 'No orders match your filters.', 'acc.clear': 'Clear filters',
@@ -27,9 +28,18 @@
       'acc.delivery': 'Delivery', 'acc.address': 'Delivery address', 'acc.payment': 'Payment', 'acc.receipt': 'Invoice type',
       'acc.bankTitle': 'Complete your bank transfer', 'acc.bankText': 'Transfer {amount} to the account below and write your order number as the reference.',
       'acc.beneficiary': 'Beneficiary', 'acc.bank': 'Bank', 'acc.reference': 'Reference', 'acc.amount': 'Amount',
-      'acc.itemsTitle': 'Items', 'acc.summary': 'Order summary', 'acc.coupon': 'Coupon {code}', 'acc.source': 'Fulfilment',
-      'acc.invoice': 'Download / print invoice', 'acc.reorder': 'Reorder',
-      'acc.reorderDone': 'Items added to your cart', 'acc.reorderSome': '{n} item(s) are no longer available and were skipped', 'acc.reorderNone': 'These items are no longer available',
+      'acc.itemsTitle': 'Items', 'acc.summary': 'Order summary', 'acc.coupon': 'Coupon {code}',
+      'acc.invoice': 'Download / print invoice', 'acc.reorder': 'Order again',
+      'acc.reorderDone': 'Packs added to your cart', 'acc.reorderSome': '{n} item(s) are no longer available and were skipped', 'acc.reorderNone': 'These items are no longer available',
+      'acc.col.packs': 'Packs', 'acc.col.pcs': 'Pieces', 'acc.perPc': 'Price / piece',
+      'acc.rt.title': 'Returns', 'acc.rt.btn': 'Request a return', 'acc.rt.until': 'You can request a return until {date}.', 'acc.rt.ended': 'The return period for this order has ended.',
+      'acc.rt.reason': 'Reason', 'acc.rt.note': 'Tell us what happened', 'acc.rt.notePh': 'e.g. 2 packs arrived damaged', 'acc.rt.send': 'Send request', 'acc.rt.sent': 'Return request sent. We will reply within 2 working days.',
+      'acc.rt.yourNote': 'Your note', 'acc.rt.reply': 'Reply from Jumla', 'acc.rt.waiting': 'Our team is reviewing your request.', 'acc.rt.on': 'Sent {date}', 'acc.rt.policy': 'Return policy',
+      'acc.help.btn': 'Report a problem', 'acc.help.title': 'Report a problem with order {id}', 'acc.help.subject': 'Subject', 'acc.help.subjectPh': 'e.g. Missing pieces',
+      'acc.help.message': 'Message', 'acc.help.messagePh': 'Describe the problem. Your order number is attached automatically.', 'acc.help.send': 'Send', 'acc.help.sent': 'Your request was sent to Jumla support',
+      'acc.nav.support': 'Support', 'acc.sup.sub': 'Your requests to Jumla support and our replies.', 'acc.sup.new': 'New request', 'acc.sup.newTitle': 'Contact Jumla support',
+      'acc.sup.empty': 'No support requests yet', 'acc.sup.emptyText': 'Open an order and choose "Report a problem", or send a new request.', 'acc.sup.helpLink': 'Help centre & FAQ',
+      'acc.sup.reply': 'Reply from Jumla support', 'acc.sup.waiting': 'Waiting for a reply — we usually answer within one working day.', 'acc.sup.order': 'Order {id}',
       'acc.cancel': 'Cancel order', 'acc.cancelQ': 'Cancel order {id}?', 'acc.cancelReason': 'Reason (optional)', 'acc.cancelOk': 'Yes, cancel order', 'acc.cancelled': 'Order cancelled',
       'acc.addr.sub': 'Saved delivery addresses for faster checkout.', 'acc.addr.add': 'Add address', 'acc.addr.edit': 'Edit address',
       'acc.addr.label': 'Address label', 'acc.addr.labelPh': 'e.g. Main shop', 'acc.addr.recipient': 'Recipient name', 'acc.addr.district': 'District', 'acc.addr.street': 'Street',
@@ -49,7 +59,7 @@
       'acc.tile.orders': 'إجمالي الطلبات', 'acc.tile.active': 'قيد التنفيذ', 'acc.tile.spent': 'إجمالي المشتريات', 'acc.tile.spentNote': 'شامل الضريبة، دون الطلبات الملغاة والمرتجعة',
       'acc.f.all': 'الكل', 'acc.f.active': 'قيد التنفيذ', 'acc.f.delivered': 'تم التوصيل', 'acc.f.closed': 'ملغاة ومرتجعة',
       'acc.search': 'ابحث برقم الطلب أو اسم المنتج',
-      'acc.items': 'الأصناف: {n} · القطع: {u}', 'acc.more': '+{n}',
+      'acc.items': 'الأصناف: {n} · العبوات: {p} · القطع: {u}', 'acc.more': '+{n}',
       'acc.view': 'عرض التفاصيل',
       'acc.empty.title': 'لا توجد طلبات بعد', 'acc.empty.text': 'تصفّح منتجات الجملة وابدأ طلبك الأول.', 'acc.empty.cta': 'ابدأ التسوق',
       'acc.noMatch': 'لا توجد طلبات مطابقة.', 'acc.clear': 'مسح التصفية',
@@ -61,9 +71,18 @@
       'acc.delivery': 'التوصيل', 'acc.address': 'عنوان التوصيل', 'acc.payment': 'الدفع', 'acc.receipt': 'نوع الفاتورة',
       'acc.bankTitle': 'أكمل التحويل البنكي', 'acc.bankText': 'حوّل مبلغ {amount} إلى الحساب أدناه واكتب رقم الطلب في خانة المرجع.',
       'acc.beneficiary': 'المستفيد', 'acc.bank': 'البنك', 'acc.reference': 'المرجع', 'acc.amount': 'المبلغ',
-      'acc.itemsTitle': 'المنتجات', 'acc.summary': 'ملخص الطلب', 'acc.coupon': 'كوبون {code}', 'acc.source': 'مصدر المنتجات',
-      'acc.invoice': 'تحميل / طباعة الفاتورة', 'acc.reorder': 'إعادة الطلب',
-      'acc.reorderDone': 'تمت إضافة المنتجات إلى السلة', 'acc.reorderSome': 'تم تخطي {n} من المنتجات لعدم توفرها', 'acc.reorderNone': 'هذه المنتجات لم تعد متوفرة',
+      'acc.itemsTitle': 'المنتجات', 'acc.summary': 'ملخص الطلب', 'acc.coupon': 'كوبون {code}',
+      'acc.invoice': 'تحميل / طباعة الفاتورة', 'acc.reorder': 'اطلب مرة أخرى',
+      'acc.reorderDone': 'تمت إضافة العبوات إلى السلة', 'acc.reorderSome': 'تم تخطي {n} من المنتجات لعدم توفرها', 'acc.reorderNone': 'هذه المنتجات لم تعد متوفرة',
+      'acc.col.packs': 'العبوات', 'acc.col.pcs': 'القطع', 'acc.perPc': 'سعر القطعة',
+      'acc.rt.title': 'الإرجاع', 'acc.rt.btn': 'طلب إرجاع', 'acc.rt.until': 'يمكنك طلب الإرجاع حتى {date}.', 'acc.rt.ended': 'انتهت مدة الإرجاع لهذا الطلب.',
+      'acc.rt.reason': 'السبب', 'acc.rt.note': 'اشرح لنا ما حدث', 'acc.rt.notePh': 'مثال: وصلت عبوتان تالفتان', 'acc.rt.send': 'إرسال الطلب', 'acc.rt.sent': 'تم إرسال طلب الإرجاع، وسنرد عليك خلال يومي عمل.',
+      'acc.rt.yourNote': 'ملاحظتك', 'acc.rt.reply': 'رد جملة', 'acc.rt.waiting': 'فريقنا يراجع طلبك.', 'acc.rt.on': 'أرسل في {date}', 'acc.rt.policy': 'سياسة الإرجاع',
+      'acc.help.btn': 'الإبلاغ عن مشكلة', 'acc.help.title': 'الإبلاغ عن مشكلة في الطلب {id}', 'acc.help.subject': 'الموضوع', 'acc.help.subjectPh': 'مثال: قطع ناقصة',
+      'acc.help.message': 'الرسالة', 'acc.help.messagePh': 'اشرح المشكلة، وسيُرفق رقم الطلب تلقائياً.', 'acc.help.send': 'إرسال', 'acc.help.sent': 'تم إرسال طلبك إلى دعم جملة',
+      'acc.nav.support': 'الدعم', 'acc.sup.sub': 'طلباتك إلى دعم جملة وردودنا عليها.', 'acc.sup.new': 'طلب جديد', 'acc.sup.newTitle': 'تواصل مع دعم جملة',
+      'acc.sup.empty': 'لا توجد طلبات دعم بعد', 'acc.sup.emptyText': 'افتح أي طلب واختر «الإبلاغ عن مشكلة»، أو أرسل طلباً جديداً.', 'acc.sup.helpLink': 'مركز المساعدة والأسئلة الشائعة',
+      'acc.sup.reply': 'رد دعم جملة', 'acc.sup.waiting': 'بانتظار الرد — نرد عادةً خلال يوم عمل واحد.', 'acc.sup.order': 'الطلب {id}',
       'acc.cancel': 'إلغاء الطلب', 'acc.cancelQ': 'إلغاء الطلب {id}؟', 'acc.cancelReason': 'السبب (اختياري)', 'acc.cancelOk': 'نعم، ألغِ الطلب', 'acc.cancelled': 'تم إلغاء الطلب',
       'acc.addr.sub': 'عناوين محفوظة لإتمام الطلب بسرعة.', 'acc.addr.add': 'إضافة عنوان', 'acc.addr.edit': 'تعديل العنوان',
       'acc.addr.label': 'اسم العنوان', 'acc.addr.labelPh': 'مثال: المحل الرئيسي', 'acc.addr.recipient': 'اسم المستلم', 'acc.addr.district': 'الحي', 'acc.addr.street': 'الشارع',
@@ -100,6 +119,16 @@
     return [l1, l2].filter(Boolean).map(function (x) { return '<span dir="auto">' + esc(x) + '</span>'; }).join('<br>');
   }
   function lastEvent(o, status) { var e = o.timeline.filter(function (x) { return x.status === status; }); return e[e.length - 1] || null; }
+  /* privacy: the buyer sees one seller. Steps done by a vendor, the system or the Jumla team all read "Jumla team";
+     only the buyer's own and the courier's steps keep their actor. Notes are shown only when the buyer or the
+     Jumla team wrote them for a normal step — never a vendor's note or the internal note of a rejected/expired cancellation. */
+  function actorOf(ev) { return ev.by === 'customer' || ev.by === 'courier' ? ev.by : 'admin'; }
+  function noteOf(ev) { return ev.note && !ev.reason && (ev.by === 'customer' || ev.by === 'admin') ? ev.note : ''; }
+  /** cancelled because a vendor rejected it or did not answer in time: the buyer only gets the neutral message */
+  function neutralCancel(o) { return o.status === 'cancelled' && (Orders.cancelReason(o) === 'rejected' || Orders.cancelReason(o) === 'expired'); }
+  /* same text as UI.packLabel, with the sizes isolated left-to-right so "S-2, M-3" never flips in Arabic */
+  function packHtml(it) { var k = it.pack; return k ? esc(t('packOf', { n: UI.num(k.qty) })) + (k.sizes ? ' · <span dir="ltr">' + esc(k.sizes) + '</span>' : '') : ''; }
+  function itemsText(o) { return t('acc.items', { n: o.items.length, p: UI.num(Orders.packs(o)), u: UI.num(Orders.units(o)) }); }
 
   /* ------------------------------------------------------------------ */
   /* chrome: side nav                                                    */
@@ -108,7 +137,7 @@
   var nav = document.getElementById('accNav');
   function drawNav(name) {
     var u = me();
-    var items = [['orders', 'box', 'acc.nav.orders'], ['addresses', 'pin', 'acc.nav.addresses'], ['profile', 'user', 'acc.nav.profile']];
+    var items = [['orders', 'box', 'acc.nav.orders'], ['support', 'info', 'acc.nav.support'], ['addresses', 'pin', 'acc.nav.addresses'], ['profile', 'user', 'acc.nav.profile']];
     nav.innerHTML = '<div class="acc-who"><span class="avatar">' + esc(UI.initials(u.name)) + '</span><div class="grow"><div class="strong truncate">' + esc(u.name) + '</div><div class="xs muted truncate">' + esc(u.company || u.email) + '</div></div></div>' +
       '<nav class="acc-links">' + items.map(function (i) {
         return '<a class="acc-link' + (name === i[0] ? ' active' : '') + '" href="#/' + i[0] + '"' + (name === i[0] ? ' aria-current="page"' : '') + '>' + UI.icon(i[1]) + '<span>' + esc(t(i[2])) + '</span></a>';
@@ -125,7 +154,8 @@
   function miniSteps(o) {
     if (!Orders.isValid(o)) {
       var ev = lastEvent(o, o.status);
-      return '<div class="acc-closed xs muted">' + UI.icon('info', 'ico-sm') + esc(t('acc.closedOn', { status: t('st.' + o.status), date: UI.date(ev ? ev.at : o.createdAt) })) + '</div>';
+      return '<div class="acc-closed xs muted">' + UI.icon('info', 'ico-sm') + esc(t('acc.closedOn', { status: t('st.' + o.status), date: UI.date(ev ? ev.at : o.createdAt) })) + '</div>' +
+        (neutralCancel(o) ? '<div class="xs muted mt-1">' + esc(t('cancel.customer')) + '</div>' : '');
     }
     var idx = Orders.FLOW.indexOf(o.status);
     return '<div class="steps acc-steps" aria-label="' + esc(t('st.' + o.status)) + '">' + Orders.FLOW.map(function (s, i) {
@@ -138,18 +168,30 @@
     var more = o.items.length > 4 ? '<span class="thumb acc-more">' + esc(t('acc.more', { n: o.items.length - 4 })) + '</span>' : '';
     return '<article class="card acc-order">' +
       '<a class="acc-order-head" href="#/orders/' + encodeURIComponent(o.id) + '">' +
-        '<div class="grow"><div class="row row-wrap" style="gap:8px"><span class="strong ltr">' + esc(o.id) + '</span>' + UI.sourceBadge(o, true) + '</div>' +
+        '<div class="grow"><div class="row row-wrap" style="gap:8px"><span class="strong ltr">' + esc(o.id) + '</span>' + (o.returnReq ? '<span class="badge badge-gold">' + esc(t('rr.' + o.returnReq.status)) + '</span>' : '') + '</div>' +
         '<div class="xs muted mt-1">' + esc(t('acc.placedOn', { date: UI.date(o.createdAt) })) + '</div></div>' +
         '<div class="row row-wrap acc-badges">' + UI.statusBadge(o.status) + UI.payBadge(o.payment.status) + '</div>' +
       '</a>' +
       '<div class="acc-order-body">' +
         '<div class="row acc-thumbs">' + thumbs + more + '</div>' +
-        '<div class="grow small muted">' + esc(t('acc.items', { n: o.items.length, u: UI.num(Orders.units(o)) })) + '</div>' +
+        '<div class="grow small muted">' + esc(itemsText(o)) + '</div>' +
         '<div class="acc-total"><div class="xs muted">' + esc(t('total')) + '</div><div class="strong num">' + esc(UI.money(o.total)) + '</div></div>' +
       '</div>' +
       '<div class="acc-order-foot">' + '<div class="grow">' + miniSteps(o) + '</div>' +
         '<a class="btn btn-sm" href="#/orders/' + encodeURIComponent(o.id) + '">' + esc(t('acc.view')) + UI.icon('chevronRight', 'ico-sm') + '</a></div>' +
       '</article>';
+  }
+
+  function notifBlock() {
+    var all = Notify.list(me().id), unread = all.filter(function (n) { return !n.read; }).length;
+    if (!all.length) return '';
+    return '<section class="card acc-ntf"><div class="card-head"><h3 class="row" style="gap:8px">' + UI.icon('bell', 'ico-sm') + esc(t('ntf.title')) +
+      (unread ? ' <span class="badge badge-warn">' + UI.num(unread) + '</span>' : '') + '</h3><span class="xs muted">' + esc(t('ntf.channels')) + '</span></div>' +
+      '<ul class="acc-ntf-list">' + all.slice(0, 5).map(function (n) {
+        var mine = n.orderId && Orders.byId(n.orderId) && Orders.byId(n.orderId).customerId === me().id;
+        var txt = '<span class="grow">' + esc(Notify.text(n)) + '</span><span class="xs muted nowrap">' + esc(UI.dateShort(n.at)) + '</span>';
+        return '<li class="' + (n.read ? '' : 'unread') + '">' + (mine ? '<a class="acc-ntf-row" href="#/orders/' + encodeURIComponent(n.orderId) + '">' + txt + '</a>' : '<div class="acc-ntf-row">' + txt + '</div>') + '</li>';
+      }).join('') + '</ul></section>';
   }
 
   function viewOrders(el, args, query) {
@@ -174,7 +216,10 @@
         }).join('') + '</div>' +
         '<label class="search acc-search">' + UI.icon('search') + '<input class="input" type="search" data-q placeholder="' + esc(t('acc.search')) + '" value="' + esc(q) + '" aria-label="' + esc(t('acc.search')) + '"></label>' +
       '</div>' : '') +
+      notifBlock() +
       '<div id="accList" class="col acc-list"></div>';
+    /* the list has now been seen: mark the buyer's notifications read (the highlight stays for this view) */
+    if (Notify.unread(u.id)) Notify.markRead(u.id);
 
     var list = el.querySelector('#accList');
     function drawList() {
@@ -216,14 +261,15 @@
       var ev = lastEvent(o, s), done = i <= idx;
       return '<div class="acc-pstep' + (done ? ' done' : '') + (i === idx ? ' current' : '') + '" role="listitem"><span class="dot">' + (done ? UI.icon('check', 'ico-sm') : '') + '</span>' +
         '<span class="lbl">' + esc(t('st.' + s)) + '</span><span class="when">' + (ev && done ? esc(UI.dateShort(ev.at)) : '') + '</span></div>';
-    }).join('') + '</div>' : '<div class="notice ' + (o.status === 'cancelled' ? 'danger' : 'warn') + '">' + UI.icon('info') + '<span>' + esc(t('acc.closedOn', { status: t('st.' + o.status), date: UI.dateTime((lastEvent(o, o.status) || {}).at || o.createdAt) })) + '</span></div>';
+    }).join('') + '</div>' : '<div class="notice ' + (o.status === 'cancelled' ? 'danger' : 'warn') + '">' + UI.icon('info') + '<span>' + esc(t('acc.closedOn', { status: t('st.' + o.status), date: UI.dateTime((lastEvent(o, o.status) || {}).at || o.createdAt) })) +
+      (neutralCancel(o) ? '<br>' + esc(t('cancel.customer')) : '') + '</span></div>';
 
     var events = o.timeline.slice().sort(function (a, b) { return a.at - b.at; });
     var items = events.map(function (ev, i) {
       var last = i === events.length - 1;
       return '<li class="done' + (last ? ' current' : '') + '"><div class="t">' + esc(t('st.' + ev.status)) + '</div>' +
-        '<div class="s">' + esc(UI.dateTime(ev.at)) + ' · ' + esc(t('by.' + (ev.by || 'system'))) + '</div>' +
-        (ev.note ? '<div class="small acc-note">' + esc(ev.note) + '</div>' : '') + '</li>';
+        '<div class="s">' + esc(UI.dateTime(ev.at)) + ' · ' + esc(t('by.' + actorOf(ev))) + '</div>' +
+        (noteOf(ev) ? '<div class="small acc-note">' + esc(noteOf(ev)) + '</div>' : '') + '</li>';
     });
     if (valid) Orders.FLOW.slice(idx + 1).forEach(function (s) { items.push('<li class="acc-future"><div class="t">' + esc(t('st.' + s)) + '</div><div class="s">' + esc(t('acc.upcoming')) + '</div></li>'); });
 
@@ -239,13 +285,12 @@
       var p = Catalog.byId(it.productId), live = p && Catalog.isLive(p);
       var name = live ? '<a class="strong" href="index.html#/product/' + encodeURIComponent(it.productId) + '">' + esc(L(it.name)) + '</a>' : '<span class="strong">' + esc(L(it.name)) + '</span>';
       return '<tr><td><div class="row">' + UI.itemThumb(it) + '<div style="min-width:0">' + name +
-        '<div class="xs muted"><span class="ltr">' + esc(it.sku) + '</span></div></div></div></td>' +
-        '<td><span class="acc-swatch" style="background:' + esc(it.color && it.color.hex || '#ccc') + '"></span>' + esc(L(it.color)) + '</td>' +
-        '<td>' + esc(it.size) + '</td><td class="end num">' + UI.num(it.qty) + '</td>' +
-        '<td class="end num nowrap">' + esc(UI.money(it.unitPrice)) + '</td><td class="end num nowrap strong">' + esc(UI.money(it.lineTotal)) + '</td></tr>';
+        '<div class="xs muted acc-pack">' + packHtml(it) + '</div><div class="xs muted"><span class="ltr">' + esc(it.sku) + '</span></div></div></div></td>' +
+        '<td class="end num acc-qty"><div class="acc-packs">' + esc(t('packsN', { n: UI.num(it.packs) })) + '</div><div class="acc-pcs xs">' + UI.num(it.qty) + ' ' + esc(t('pcs')) + '</div></td>' +
+        '<td class="end num nowrap acc-unit">' + esc(UI.money(it.unitPrice)) + '</td><td class="end num nowrap strong">' + esc(UI.money(it.lineTotal)) + '</td></tr>';
     }).join('');
-    return '<section class="card"><div class="card-head"><h3>' + esc(t('acc.itemsTitle')) + '</h3><span class="small muted">' + esc(t('acc.items', { n: o.items.length, u: UI.num(Orders.units(o)) })) + '</span></div>' +
-      '<div class="table-wrap"><table class="table acc-items"><thead><tr><th>' + esc(t('product')) + '</th><th>' + esc(t('color')) + '</th><th>' + esc(t('size')) + '</th><th class="end">' + esc(t('qty')) + '</th><th class="end">' + esc(t('unitPrice')) + '</th><th class="end">' + esc(t('total')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
+    return '<section class="card"><div class="card-head"><h3>' + esc(t('acc.itemsTitle')) + '</h3><span class="small muted">' + esc(itemsText(o)) + '</span></div>' +
+      '<div class="table-wrap"><table class="table acc-items"><thead><tr><th>' + esc(t('product')) + '</th><th class="end">' + esc(t('acc.col.packs')) + ' / ' + esc(t('acc.col.pcs')) + '</th><th class="end">' + esc(t('acc.perPc')) + '</th><th class="end">' + esc(t('total')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
   }
 
   function summaryBlock(o) {
@@ -255,8 +300,59 @@
       (o.discount ? line(esc(t('discount')) + (o.coupon ? ' <span class="badge badge-gold ltr">' + esc(o.coupon) + '</span>' : ''), '−' + esc(UI.money(o.discount)), 'acc-disc') : '') +
       line(esc(t('shipping')), o.shipping ? esc(UI.money(o.shipping)) : esc(t('free'))) +
       line(esc(t('vat', { pct: Math.round(o.vatRate * 100) })), esc(UI.money(o.vat))) +
-      line(esc(t('grandTotal')), esc(UI.money(o.total)), 'acc-grand') +
-      '<hr class="divider"><div class="xs muted mb-1">' + esc(t('acc.source')) + '</div>' + UI.sourceBadge(o) + '<p class="small muted mt-1">' + esc(t('src.' + Catalog.sellerType(o.sellerId) + '.desc')) + '</p></section>';
+      line(esc(t('grandTotal')), esc(UI.money(o.total)), 'acc-grand') + '</section>';
+  }
+
+  /* returns: request on a delivered order inside the window; afterwards the request status and Jumla's reply */
+  function returnBlock(o) {
+    var rr = o.returnReq, policy = '<a class="small" href="index.html#/info/returns">' + UI.icon('file', 'ico-sm') + ' ' + esc(t('acc.rt.policy')) + '</a>';
+    if (!rr && o.status !== 'delivered') return '';
+    var body;
+    if (rr) {
+      var cls = rr.status === 'approved' ? 'badge-ok' : rr.status === 'rejected' ? 'badge-danger' : 'badge-warn';
+      body = '<div class="row row-wrap" style="gap:8px"><span class="badge ' + cls + '">' + esc(t('rr.' + rr.status)) + '</span><span class="xs muted">' + esc(t('acc.rt.on', { date: UI.dateTime(rr.at) })) + '</span></div>' +
+        '<dl class="acc-dl mt-2"><dt>' + esc(t('acc.rt.reason')) + '</dt><dd>' + esc(t('rreason.' + rr.reason)) + '</dd>' +
+        (rr.note ? '<dt>' + esc(t('acc.rt.yourNote')) + '</dt><dd><span dir="auto">' + esc(rr.note) + '</span></dd>' : '') + '</dl>' +
+        (rr.status === 'requested' ? '<p class="small muted mt-2">' + esc(t('acc.rt.waiting')) + '</p>' :
+          (rr.reply ? '<div class="acc-reply mt-2"><div class="xs muted">' + esc(t('acc.rt.reply')) + (rr.decidedAt ? ' · ' + esc(UI.dateTime(rr.decidedAt)) : '') + '</div><div class="small" dir="auto">' + esc(rr.reply) + '</div></div>' : ''));
+    } else if (Orders.canReturn(o)) {
+      var until = Orders.deliveredAt(o) + (DB.settings.returnDays || 7) * 86400000;
+      body = '<p class="small">' + esc(t('acc.rt.until', { date: UI.date(until) })) + '</p><button type="button" class="btn btn-sm mt-2" data-return>' + UI.icon('refresh', 'ico-sm') + esc(t('acc.rt.btn')) + '</button>';
+    } else body = '<p class="small muted">' + esc(t('acc.rt.ended')) + '</p>';
+    return '<section class="card card-pad acc-return"><div class="row between mb-2"><h3>' + esc(t('acc.rt.title')) + '</h3>' + policy + '</div>' + body + '</section>';
+  }
+
+  function requestReturn(o) {
+    var opts = Orders.RETURN_REASONS.map(function (r) { return '<option value="' + r + '">' + esc(t('rreason.' + r)) + '</option>'; }).join('');
+    UI.modal({
+      title: t('acc.rt.btn') + ' · ' + o.id, size: 'sm',
+      body: '<form class="col" style="gap:12px" data-form novalidate><div class="field"><label for="rt_reason">' + esc(t('acc.rt.reason')) + '</label><select class="select" id="rt_reason" name="reason">' + opts + '</select></div>' +
+        '<div class="field"><label for="rt_note">' + esc(t('acc.rt.note')) + '</label><textarea class="textarea" id="rt_note" name="note" rows="3" dir="auto" placeholder="' + esc(t('acc.rt.notePh')) + '"></textarea></div>' +
+        '<a class="small" href="index.html#/info/returns" target="_blank" rel="noopener">' + esc(t('acc.rt.policy')) + '</a></form>',
+      actions: [{ label: t('cancel'), kind: 'ghost' }, { label: t('acc.rt.send'), kind: 'primary', onClick: function (close, m) {
+        var d = UI.formData(m.querySelector('[data-form]'));
+        var res = Orders.requestReturn(o.id, d.reason, d.note);
+        close(); if (res) UI.toast(t('acc.rt.sent')); Router.refresh();
+      } }]
+    });
+  }
+
+  /* help: every request goes to the platform's support team, with the order number attached */
+  function reportProblem(orderId) {
+    UI.modal({
+      title: orderId ? t('acc.help.title', { id: orderId }) : t('acc.sup.newTitle'),
+      body: '<form class="col" style="gap:12px" data-form novalidate>' +
+        '<div class="field"><label for="hp_subject">' + esc(t('acc.help.subject')) + '</label><input class="input" id="hp_subject" name="subject" required dir="auto" placeholder="' + esc(t('acc.help.subjectPh')) + '"></div>' +
+        '<div class="field"><label for="hp_message">' + esc(t('acc.help.message')) + '</label><textarea class="textarea" id="hp_message" name="message" rows="4" required dir="auto" placeholder="' + esc(t('acc.help.messagePh')) + '"></textarea></div>' +
+        '<a class="small" href="index.html#/help" target="_blank" rel="noopener">' + UI.icon('info', 'ico-sm') + ' ' + esc(t('acc.sup.helpLink')) + '</a></form>',
+      actions: [{ label: t('cancel'), kind: 'ghost' }, { label: t('acc.help.send'), kind: 'primary', onClick: function (close, m) {
+        var form = m.querySelector('[data-form]'); if (!UI.validate(form)) return;
+        var d = UI.formData(form);
+        Support.open({ subject: d.subject, message: d.message, orderId: orderId || '' });
+        close(); UI.toast(t('acc.help.sent'));
+        if (!orderId) Router.refresh();
+      } }]
+    });
   }
 
   function sideBlocks(o) {
@@ -297,11 +393,12 @@
         '<div class="row row-wrap acc-actions">' +
           (canCancel ? '<button type="button" class="btn btn-danger" data-cancel>' + UI.icon('x', 'ico-sm') + esc(t('acc.cancel')) + '</button>' : '') +
           '<button type="button" class="btn" data-reorder>' + UI.icon('refresh', 'ico-sm') + esc(t('acc.reorder')) + '</button>' +
+          '<button type="button" class="btn" data-help>' + UI.icon('alert', 'ico-sm') + esc(t('acc.help.btn')) + '</button>' +
           '<a class="btn btn-primary" href="invoice.html?order=' + encodeURIComponent(o.id) + '" target="_blank" rel="noopener">' + UI.icon('receipt', 'ico-sm') + esc(t('acc.invoice')) + '</a>' +
         '</div></div>' +
       group +
       '<div class="acc-detail">' +
-        '<div class="col acc-detail-main" style="gap:16px">' + trackingBlock(o) + itemsBlock(o) + '</div>' +
+        '<div class="col acc-detail-main" style="gap:16px">' + trackingBlock(o) + itemsBlock(o) + returnBlock(o) + '</div>' +
         '<div class="col acc-detail-side" style="gap:16px">' + summaryBlock(o) + sideBlocks(o) + '</div>' +
       '</div>';
 
@@ -310,6 +407,8 @@
       if (c) { copyText(c.dataset.copy).then(function () { UI.toast(c.dataset.copyMsg ? t('acc.copiedIban') : t('acc.copied')); }); return; }
       if (e.target.closest('[data-reorder]')) return reorder(o);
       if (e.target.closest('[data-cancel]')) return cancel(o);
+      if (e.target.closest('[data-return]')) return requestReturn(o);
+      if (e.target.closest('[data-help]')) return reportProblem(o.id);
     });
   }
 
@@ -326,8 +425,8 @@
     var added = 0, skipped = 0;
     o.items.forEach(function (it) {
       var p = Catalog.byId(it.productId);
-      var color = p && p.colors.filter(function (c) { return c.id === (it.color && it.color.id); })[0];
-      if (p && Catalog.isLive(p) && color && p.sizes.indexOf(it.size) > -1) { Cart.add(p.id, color.id, it.size, it.qty); added++; }
+      var packs = it.packs || (p ? Math.round(it.qty / Catalog.packQty(p)) : 0);
+      if (p && Catalog.isLive(p) && packs > 0) { Cart.add(p.id, packs); added++; }
       else skipped++;
     });
     if (!added) { UI.toast(t('acc.reorderNone'), 'error'); return; }
@@ -344,6 +443,28 @@
       UI.toast(t('acc.cancelled'));
       Router.refresh();
     });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* #/support                                                           */
+  /* ------------------------------------------------------------------ */
+  function viewSupport(el) {
+    var list = Support.mine();
+    el.innerHTML = '<div class="page-head"><div><h1>' + esc(t('acc.nav.support')) + '</h1><p>' + esc(t('acc.sup.sub')) + '</p></div>' +
+      '<div class="row row-wrap" style="gap:8px"><a class="btn" href="index.html#/help">' + UI.icon('info', 'ico-sm') + esc(t('acc.sup.helpLink')) + '</a>' +
+      '<button type="button" class="btn btn-primary" data-new>' + UI.icon('plus', 'ico-sm') + esc(t('acc.sup.new')) + '</button></div></div>' +
+      (list.length ? '<div class="col" style="gap:12px">' + list.map(function (tk) {
+        var mine = tk.orderId && Orders.byId(tk.orderId) && Orders.byId(tk.orderId).customerId === me().id;
+        return '<article class="card card-pad acc-ticket"><div class="row between row-wrap" style="gap:8px"><div class="row row-wrap" style="gap:8px"><span class="strong ltr">' + esc(tk.id) + '</span>' +
+          '<span class="badge ' + (tk.status === 'open' ? 'badge-warn' : 'badge-ok') + '">' + esc(t('tk.' + tk.status)) + '</span>' +
+          (tk.orderId ? (mine ? '<a class="chip ltr" href="#/orders/' + encodeURIComponent(tk.orderId) + '">' + esc(tk.orderId) + '</a>' : '<span class="chip ltr">' + esc(tk.orderId) + '</span>') : '') + '</div>' +
+          '<span class="xs muted">' + esc(UI.dateTime(tk.at)) + '</span></div>' +
+          '<h3 class="mt-2" dir="auto">' + esc(tk.subject) + '</h3><p class="small mt-1" dir="auto">' + esc(tk.message) + '</p>' +
+          (tk.reply ? '<div class="acc-reply mt-2"><div class="xs muted">' + esc(t('acc.sup.reply')) + (tk.repliedAt ? ' · ' + esc(UI.dateTime(tk.repliedAt)) : '') + '</div><div class="small" dir="auto">' + esc(tk.reply) + '</div></div>'
+            : '<p class="xs muted mt-2">' + esc(t('acc.sup.waiting')) + '</p>') + '</article>';
+      }).join('') + '</div>' :
+      '<div class="card"><div class="empty">' + UI.icon('info') + '<h3>' + esc(t('acc.sup.empty')) + '</h3><p>' + esc(t('acc.sup.emptyText')) + '</p></div></div>');
+    el.addEventListener('click', function (e) { if (e.target.closest('[data-new]')) reportProblem(''); });
   }
 
   /* ------------------------------------------------------------------ */
@@ -460,10 +581,10 @@
     mount: '#view',
     home: 'orders',
     /* each render gets a fresh container so delegated listeners never pile up on #view */
-    routes: { orders: fresh(viewOrders), addresses: fresh(viewAddresses), profile: fresh(viewProfile) },
+    routes: { orders: fresh(viewOrders), support: fresh(viewSupport), addresses: fresh(viewAddresses), profile: fresh(viewProfile) },
     onChange: function (name) {
       drawNav(name);
-      document.title = t(name === 'addresses' ? 'acc.nav.addresses' : name === 'profile' ? 'acc.nav.profile' : 'acc.nav.orders') + ' · ' + L(DB.settings.brand);
+      document.title = t(name === 'addresses' ? 'acc.nav.addresses' : name === 'profile' ? 'acc.nav.profile' : name === 'support' ? 'acc.nav.support' : 'acc.nav.orders') + ' · ' + L(DB.settings.brand);
     }
   });
 })();

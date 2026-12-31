@@ -8,8 +8,12 @@
      Auth      user() · login() · loginAs() · logout() · require(role) · registerCustomer() · applyVendor()
      Catalog   visible() · byId() · sellerType() · cat() · stockLabel()
      Pricing   unit(product, qty) · round()
-     Cart      lines() · add() · setQty() · remove() · clear() · count() · detail() · totals()
+     Cart      lines() · add(productId, packs) · setQty() · remove() · clear() · count() · detail() · totals()
      Orders    place() · byId() · forCustomer() · forSeller() · setStatus() · next() · earnings() · STATUSES
+               accept() · reject() · acceptState() · cancelReason() · sweep() · fastForward()   (vendor acceptance)
+               canReturn() · requestReturn() · decideReturn()                                  (returns)
+     Notify    push(to, type, orderId) · list(to) · unread(to) · markRead(to) · text(n) · me()
+     Support   open({subject,message,orderId}) · list() · mine() · reply() · openCount() · whatsapp()
      Reports   build({from,to,sellerId})
      UI        icon · esc · money · num · date · dateTime · toast · modal · confirm · promptText
                statusBadge · payBadge · sourceBadge · langToggle · chartBars · chartHBars · chartLine
@@ -23,7 +27,7 @@
 (function () {
   'use strict';
 
-  var KEY = 'jumla.db.v3';
+  var KEY = 'jumla.db.v4';
   var DAY = 86400000;
 
   /* ------------------------------------------------------------------ */
@@ -61,11 +65,11 @@
   function seed() {
     var now = Date.now(), r = rng(20261225);
     var db = {
-      version: 3,
+      version: 4,
       lang: 'en',
       session: null,
       cart: [],
-      seq: { order: 10001, invoice: 1, vendor: 1045 },
+      seq: { order: 10001, invoice: 1, vendor: 1045, ticket: 2001 },
       settings: {
         brand: { en: 'Jumla', ar: 'جملة' },
         tagline: { en: 'Wholesale marketplace', ar: 'سوق الجملة' },
@@ -77,7 +81,11 @@
         },
         vatRate: 0.15,
         currency: { en: 'SAR', ar: 'ر.س' },
-        defaultCommission: 12,
+        defaultCommission: 10,
+        /* vendor must accept a new order within acceptHours; then a reminder is sent and the order is cancelled acceptGraceHours later */
+        acceptHours: 24, acceptGraceHours: 6,
+        returnDays: 7,
+        support: { whatsapp: '+966 50 000 0000', phone: '920 000 000', email: 'support@jumla.sa', hours: { en: 'Sunday – Thursday, 9 am – 6 pm', ar: 'الأحد – الخميس، ٩ ص – ٦ م' } },
         approvalOnEdit: false,
         invoice: { prefix: 'INV', footer: { en: 'Thank you for your business.', ar: 'شكراً لتعاملكم معنا.' }, terms: { en: 'Goods may be returned within 7 days of delivery in original packaging.', ar: 'يمكن إرجاع البضاعة خلال ٧ أيام من الاستلام بحالتها الأصلية.' } },
         delivery: [
@@ -90,7 +98,9 @@
           { id: 'card', name: { en: 'Visa / Mastercard', ar: 'فيزا / ماستركارد' }, active: true },
           { id: 'applepay', name: { en: 'Apple Pay', ar: 'Apple Pay' }, active: true },
           { id: 'stcpay', name: { en: 'STC Pay', ar: 'STC Pay' }, active: true },
-          { id: 'bank', name: { en: 'Bank transfer', ar: 'تحويل بنكي' }, active: true }
+          { id: 'bank', name: { en: 'Bank transfer', ar: 'تحويل بنكي' }, active: true },
+          /* soon:true = shown at checkout as "coming soon", cannot be selected yet */
+          { id: 'tamara', name: { en: 'Tamara — pay later', ar: 'تمارا — ادفع لاحقاً' }, active: true, soon: true }
         ]
       },
       cities: [
@@ -124,11 +134,11 @@
           addresses: [{ id: 'a1', label: 'Home', name: 'Noura Al-Dossari', phone: '+966 56 700 4521', city: 'khobar', district: 'Al Aqrabiyah', street: 'Prince Turkey St', building: '7745', postal: '34446' }] }
       ],
       vendors: [
-        { id: 'v1', code: 'V-1041', userId: 'u_v1', company: { en: 'Al Noor Textiles Factory', ar: 'مصنع النور للمنسوجات' }, cr: '1010334455', vat: '310445566700003', iban: 'SA44 2000 0001 2345 6789 1234', bank: 'Riyad Bank', contactName: 'Mohammed Al-Noor', phone: '+966 55 210 4410', email: 'vendor@jumla.sa', city: 'riyadh', address: 'Second Industrial City, Riyadh', categories: ['men', 'women', 'kids'], status: 'approved', commission: 12, appliedAt: now - 210 * DAY, decidedAt: now - 207 * DAY, note: '' },
-        { id: 'v2', code: 'V-1042', userId: 'u_v2', company: { en: 'Najd Garments Co.', ar: 'شركة نجد للملابس' }, cr: '4030221199', vat: '310778899100003', iban: 'SA71 1000 0000 9988 7766 5544', bank: 'Saudi National Bank', contactName: 'Turki Al-Najdi', phone: '+966 54 880 1290', email: 'vendor2@jumla.sa', city: 'jeddah', address: 'Al Khumrah Industrial Area, Jeddah', categories: ['traditional', 'sportswear', 'uniforms'], status: 'approved', commission: 10, appliedAt: now - 150 * DAY, decidedAt: now - 148 * DAY, note: '' },
-        { id: 'v3', code: 'V-1043', userId: 'u_v3', company: { en: 'Red Sea Apparel', ar: 'البحر الأحمر للأزياء' }, cr: '4030887712', vat: '310990011200003', iban: 'SA29 4500 0000 1122 3344 5566', bank: 'SABB', contactName: 'Hassan Al-Ghamdi', phone: '+966 56 301 7788', email: 'pending@jumla.sa', city: 'jeddah', address: 'Al Balad, Jeddah', categories: ['women', 'accessories'], status: 'pending', commission: 12, appliedAt: now - 2 * DAY, decidedAt: null, note: '' },
-        { id: 'v4', code: 'V-1044', userId: 'u_v4', company: { en: 'Eastern Uniform Factory', ar: 'مصنع الشرقية للزي الموحد' }, cr: '2050776633', vat: '310223344500003', iban: 'SA60 0500 0068 2011 3344 0009', bank: 'Alinma Bank', contactName: 'Yousef Al-Dossari', phone: '+966 53 440 9012', email: 'vendor4@jumla.sa', city: 'dammam', address: 'Dammam 2nd Industrial City', categories: ['uniforms'], status: 'pending', commission: 12, appliedAt: now - 1 * DAY, decidedAt: null, note: '' },
-        { id: 'v5', code: 'V-1039', userId: 'u_v5', company: { en: 'Hijaz Kids Wear', ar: 'الحجاز لملابس الأطفال' }, cr: '4031009988', vat: '310556677800003', iban: 'SA15 8000 0000 6080 1010 2020', bank: 'Al Rajhi Bank', contactName: 'Majed Al-Zahrani', phone: '+966 50 771 3300', email: 'vendor5@jumla.sa', city: 'makkah', address: 'Al Awali, Makkah', categories: ['kids'], status: 'suspended', commission: 12, appliedAt: now - 120 * DAY, decidedAt: now - 20 * DAY, note: 'Repeated late shipments.' }
+        { id: 'v1', code: 'V-1041', userId: 'u_v1', company: { en: 'Al Noor Textiles Factory', ar: 'مصنع النور للمنسوجات' }, cr: '1010334455', vat: '310445566700003', iban: 'SA44 2000 0001 2345 6789 1234', bank: 'Riyad Bank', contactName: 'Mohammed Al-Noor', phone: '+966 55 210 4410', email: 'vendor@jumla.sa', city: 'riyadh', address: 'Second Industrial City, Riyadh', categories: ['men', 'women', 'kids'], status: 'approved', commission: 10, appliedAt: now - 210 * DAY, decidedAt: now - 207 * DAY, note: '' },
+        { id: 'v2', code: 'V-1042', userId: 'u_v2', company: { en: 'Najd Garments Co.', ar: 'شركة نجد للملابس' }, cr: '4030221199', vat: '310778899100003', iban: 'SA71 1000 0000 9988 7766 5544', bank: 'Saudi National Bank', contactName: 'Turki Al-Najdi', phone: '+966 54 880 1290', email: 'vendor2@jumla.sa', city: 'jeddah', address: 'Al Khumrah Industrial Area, Jeddah', categories: ['traditional', 'sportswear', 'uniforms'], status: 'approved', commission: 12, appliedAt: now - 150 * DAY, decidedAt: now - 148 * DAY, note: '' },
+        { id: 'v3', code: 'V-1043', userId: 'u_v3', company: { en: 'Red Sea Apparel', ar: 'البحر الأحمر للأزياء' }, cr: '4030887712', vat: '310990011200003', iban: 'SA29 4500 0000 1122 3344 5566', bank: 'SABB', contactName: 'Hassan Al-Ghamdi', phone: '+966 56 301 7788', email: 'pending@jumla.sa', city: 'jeddah', address: 'Al Balad, Jeddah', categories: ['women', 'accessories'], status: 'pending', commission: 10, appliedAt: now - 2 * DAY, decidedAt: null, note: '' },
+        { id: 'v4', code: 'V-1044', userId: 'u_v4', company: { en: 'Eastern Uniform Factory', ar: 'مصنع الشرقية للزي الموحد' }, cr: '2050776633', vat: '310223344500003', iban: 'SA60 0500 0068 2011 3344 0009', bank: 'Alinma Bank', contactName: 'Yousef Al-Dossari', phone: '+966 53 440 9012', email: 'vendor4@jumla.sa', city: 'dammam', address: 'Dammam 2nd Industrial City', categories: ['uniforms'], status: 'pending', commission: 10, appliedAt: now - 1 * DAY, decidedAt: null, note: '' },
+        { id: 'v5', code: 'V-1039', userId: 'u_v5', company: { en: 'Hijaz Kids Wear', ar: 'الحجاز لملابس الأطفال' }, cr: '4031009988', vat: '310556677800003', iban: 'SA15 8000 0000 6080 1010 2020', bank: 'Al Rajhi Bank', contactName: 'Majed Al-Zahrani', phone: '+966 50 771 3300', email: 'vendor5@jumla.sa', city: 'makkah', address: 'Al Awali, Makkah', categories: ['kids'], status: 'suspended', commission: 10, appliedAt: now - 120 * DAY, decidedAt: now - 20 * DAY, note: 'Repeated late shipments.' }
       ],
       products: [],
       coupons: [
@@ -136,7 +146,9 @@
         { id: 'cp2', code: 'BULK200', type: 'fixed', value: 200, minSubtotal: 5000, limit: 100, used: 12, expires: now + 30 * DAY, active: true },
         { id: 'cp3', code: 'RAMADAN15', type: 'pct', value: 15, minSubtotal: 1000, limit: 300, used: 300, expires: now - 10 * DAY, active: false }
       ],
-      orders: []
+      orders: [],
+      notifications: [],
+      tickets: []
     };
 
     // sku, en, ar, cat, seller, price, moq, stock, art, colors, sizes, discount%, fabric en, fabric ar, status
@@ -173,8 +185,16 @@
       ['BS-1029', 'Embroidered Bisht', 'بشت مطرز', 'traditional', 'v2', 320, 4, 90, 'abaya', ['black', 'brown', 'beige'], O, 0, 'Fine wool with gold zari trim', 'صوف فاخر مع تطريز زري ذهبي', 'pending'],
       ['SK-1030', 'Sport Socks (3-pack)', 'جوارب رياضية (٣ قطع)', 'accessories', 'v1', 7, 100, 2000, 'bag', ['white', 'black'], O, 0, 'Cotton terry', 'قطن وبري', 'rejected']
     ];
+    /* Goods are sold by the pack (carton) exactly as packed by the seller: the seller states how many pieces are in a
+       pack and which sizes. Buyers choose a number of packs only — no size or colour choice. All quantities in the
+       data (moq, tiers[].min, stock, order qty) stay in PIECES and are always multiples of pack.qty. */
+    function packSizes(sizes, qty) {
+      if (sizes.length === 1) return sizes[0];
+      var base = Math.floor(qty / sizes.length), extra = qty - base * sizes.length, mid = Math.floor((sizes.length - extra) / 2);
+      return sizes.map(function (z, k) { return z + '-' + (base + (k >= mid && k < mid + extra ? 1 : 0)); }).filter(function (z) { return !/-0$/.test(z); }).join(', ');
+    }
     P.forEach(function (x, i) {
-      var price = x[5], moq = x[6];
+      var price = x[5], packQty = price >= 80 ? 6 : 12, moq = Math.max(1, Math.round(x[6] / packQty)) * packQty;
       db.products.push({
         id: 'p' + (i + 1), sku: x[0], name: { en: x[1], ar: x[2] }, cat: x[3], sellerId: x[4],
         desc: {
@@ -186,7 +206,7 @@
         tiers: [{ min: moq, price: price }, { min: moq * 5, price: round(price * 0.93) }, { min: moq * 20, price: round(price * 0.85) }],
         stock: x[7], art: x[8],
         colors: x[9].map(function (c) { return { id: c, en: COLORS[c].en, ar: COLORS[c].ar, hex: COLORS[c].hex }; }),
-        sizes: x[10].slice(),
+        pack: { qty: packQty, sizes: packSizes(x[10], packQty) },
         discount: x[11] ? { pct: x[11], until: now + (10 + i) * DAY } : null,
         status: x[14] || 'approved', active: true, rejectReason: x[14] === 'rejected' ? 'Product photos and fabric details are missing.' : '',
         featured: [0, 2, 4, 6, 10, 16, 21, 3].indexOf(i) > -1,
@@ -217,8 +237,8 @@
         if (used[p.id]) continue; used[p.id] = 1;
         var qty = p.moq * (1 + Math.floor(r() * 7));
         var unit = p.tiers.reduce(function (a, t) { return qty >= t.min ? t.price : a; }, p.price);
-        var c = p.colors[Math.floor(r() * p.colors.length)];
-        items.push({ productId: p.id, sku: p.sku, name: clone(p.name), art: p.art, color: { id: c.id, en: c.en, ar: c.ar, hex: c.hex }, size: p.sizes[Math.floor(r() * p.sizes.length)], qty: qty, unitPrice: unit, lineTotal: round(unit * qty) });
+        r(); r();
+        items.push({ productId: p.id, sku: p.sku, name: clone(p.name), art: p.art, hex: p.colors[0].hex, pack: clone(p.pack), packs: qty / p.pack.qty, qty: qty, unitPrice: unit, lineTotal: round(unit * qty) });
         p.sold += qty;
       }
       var subtotal = round(items.reduce(function (a, it) { return a + it.lineTotal; }, 0));
@@ -238,7 +258,7 @@
       else {
         var upto = status === 'returned' ? 4 : flow.indexOf(status);
         for (var f = 1; f <= upto; f++) tl.push({ status: flow[f], at: Math.min(now - 60000, at + f * 0.8 * DAY), by: f < 4 ? (sellerId === 'platform' ? 'admin' : 'vendor') : 'courier' });
-        if (status === 'returned') tl.push({ status: 'returned', at: Math.min(now - 60000, at + 6 * DAY), by: 'admin', note: 'Returned — size mismatch' });
+        if (status === 'returned') tl.push({ status: 'returned', at: Math.min(now - 60000, at + 6 * DAY), by: 'admin', note: 'Returned — damaged carton' });
       }
       var pm = pays[Math.floor(r() * pays.length)];
       var vendor = db.vendors.filter(function (v) { return v.id === sellerId; })[0];
@@ -258,7 +278,35 @@
         invoiceEdit: null
       });
     });
+    /* ---- demo cases for vendor order acceptance (24 h to accept, reminder, then auto-cancel) ---- */
+    function ofSeller(id) { return db.orders.filter(function (o) { return o.sellerId === id; }).sort(function (a, b) { return b.createdAt - a.createdAt; }); }
+    function reopen(o, at) { o.createdAt = at; o.status = 'placed'; o.timeline = [{ status: 'placed', at: at, by: 'customer' }]; o.tracking = ''; o.payment.status = o.payment.method === 'bank' ? 'pending' : 'paid'; o.payoutStatus = 'pending'; }
+    function note(to, type, orderId, at, read) { db.notifications.push({ id: 'n' + (db.notifications.length + 1), to: to, type: type, orderId: orderId || '', at: at, read: !!read }); }
+    var a1 = ofSeller('v1'), a2 = ofSeller('v2'), H = 3600000;
+    reopen(a1[0], now - 3 * H); note('v1', 'order.new', a1[0].id, a1[0].createdAt);
+    reopen(a1[1], now - 26 * H); a1[1].reminderAt = a1[1].createdAt + 24 * H;
+    note('v1', 'order.new', a1[1].id, a1[1].createdAt, true); note('v1', 'order.reminder', a1[1].id, a1[1].reminderAt); note('admin', 'order.late', a1[1].id, a1[1].reminderAt);
+    reopen(a1[2], now - 3 * DAY); a1[2].reminderAt = a1[2].createdAt + 24 * H; a1[2].status = 'cancelled'; a1[2].payment.status = 'refunded';
+    a1[2].timeline.push({ status: 'cancelled', at: a1[2].createdAt + 30 * H, by: 'system', reason: 'expired', note: '' });
+    note('v1', 'order.expired', a1[2].id, a1[2].createdAt + 30 * H, true); note('admin', 'order.expired', a1[2].id, a1[2].createdAt + 30 * H, true);
+    reopen(a2[0], now - 2 * DAY); a2[0].status = 'cancelled'; a2[0].payment.status = 'refunded';
+    a2[0].timeline.push({ status: 'cancelled', at: a2[0].createdAt + 5 * H, by: 'vendor', reason: 'rejected', note: 'This pack is out of stock at the factory.' });
+    note('admin', 'order.rejected', a2[0].id, a2[0].createdAt + 5 * H);
+    reopen(a2[1], now - 9 * H); note('v2', 'order.new', a2[1].id, a2[1].createdAt);
+    /* ---- one open return request and two support tickets ---- */
+    var buyer = db.users.filter(function (u) { return u.id === 'u_c1'; })[0];
+    var del = db.orders.filter(function (o) { return o.status === 'delivered'; }).sort(function (a, b) { return b.createdAt - a.createdAt; })[0];
+    if (del) {
+      del.customerId = buyer.id; del.address = clone(buyer.addresses[0]); del.buyer = { name: buyer.name, company: buyer.company, vat: buyer.vat, cr: buyer.cr };
+      var dAt = now - 2 * DAY; del.timeline[del.timeline.length - 1].at = dAt;
+      del.returnReq = { status: 'requested', reason: 'damaged', note: 'Two cartons arrived wet and the pieces are stained.', at: now - 5 * H, decidedAt: null, reply: '' };
+      note('admin', 'return.new', del.id, now - 5 * H);
+      db.tickets.push({ id: 'T-' + (db.seq.ticket++), userId: buyer.id, role: 'customer', name: buyer.name, contact: buyer.phone, orderId: del.id, subject: 'Delivery arrived one carton short', message: 'The delivery note says 10 cartons but we received 9. Please check with the courier.', at: now - 20 * H, status: 'open', reply: '', repliedAt: null });
+    }
+    db.tickets.push({ id: 'T-' + (db.seq.ticket++), userId: 'u_c2', role: 'customer', name: 'Sara Al-Qahtani', contact: '+966 55 987 2211', orderId: '', subject: 'Can I get a tax invoice for an old order?', message: 'I chose the simple receipt by mistake. I need the tax invoice for my accountant.', at: now - 4 * DAY, status: 'closed', reply: 'Done — the tax invoice is now available on the order page in your account.', repliedAt: now - 4 * DAY + 3 * H });
+    note('admin', 'ticket.new', '', now - 20 * H);
     db.orders.sort(function (a, b) { return b.createdAt - a.createdAt; });
+    db.notifications.sort(function (a, b) { return b.at - a.at; });
     db.session = null;
     return db;
   }
@@ -270,7 +318,7 @@
   function load() {
     var raw = null;
     try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { raw = null; }
-    if (!raw || raw.version !== 3) { raw = seed(); }
+    if (!raw || raw.version !== 4) { raw = seed(); }
     DB = raw;
     Object.defineProperty(DB, 'save', { enumerable: false, value: function () {
       try { localStorage.setItem(KEY, JSON.stringify(DB)); }
@@ -325,6 +373,18 @@
       'price': 'Price', 'qty': 'Qty', 'quantity': 'Quantity', 'stock': 'Stock', 'sku': 'SKU', 'category': 'Category', 'color': 'Color', 'size': 'Size', 'unitPrice': 'Unit price',
       'subtotal': 'Subtotal', 'discount': 'Discount', 'shipping': 'Delivery', 'vat': 'VAT ({pct}%)', 'grandTotal': 'Total incl. VAT', 'exVat': 'excl. VAT', 'inclVat': 'incl. VAT', 'free': 'Free',
       'perPiece': 'per piece', 'pieces': 'pieces', 'moq': 'Min. order', 'moqN': 'Min. order {n} pcs',
+      'pack': 'Pack', 'packs': 'Packs', 'packsN': '{n} packs', 'packOf': 'Pack of {n}', 'pcsPerPack': 'Pieces per pack', 'packSizes': 'Sizes in the pack', 'perPack': 'per pack', 'minPacks': 'Min. order {n} packs', 'pcs': 'pcs',
+      'left.h': '{n} h left', 'left.m': '{n} min left', 'comingSoon': 'Coming soon', 'autoTranslate': 'Auto-translate', 'help': 'Help', 'terms': 'Terms & conditions', 'returnPolicy': 'Return policy', 'support': 'Support',
+      'accept': 'Accept', 'acceptOrder': 'Accept order', 'rejectOrder': 'Reject order',
+      'cancel.rejected': 'Rejected by the vendor', 'cancel.expired': 'Cancelled automatically — the vendor did not respond in time', 'cancel.customer': 'We could not fulfil this order. Any payment made is refunded in full.',
+      'rr.requested': 'Return requested', 'rr.approved': 'Return approved', 'rr.rejected': 'Return declined',
+      'rreason.damaged': 'Damaged goods', 'rreason.wrong': 'Wrong item received', 'rreason.short': 'Missing pieces', 'rreason.other': 'Other',
+      'tk.open': 'Open', 'tk.closed': 'Closed',
+      'ntf.title': 'Notifications', 'ntf.empty': 'No notifications yet', 'ntf.channels': 'Also sent by WhatsApp, SMS and email.',
+      'ntf.order.new': 'New order {id} is waiting for acceptance', 'ntf.order.reminder': 'Reminder: order {id} is still waiting. It will be cancelled if you do not respond.', 'ntf.order.late': 'Order {id} was not accepted in time — reminder sent to the vendor',
+      'ntf.order.expired': 'Order {id} was cancelled — no response in time', 'ntf.order.rejected': 'Order {id} was rejected by the vendor', 'ntf.order.confirmed': 'Your order {id} is confirmed', 'ntf.order.cancelled': 'Your order {id} was cancelled and refunded',
+      'ntf.return.new': 'Return requested for order {id}', 'ntf.return.approved': 'Your return for order {id} was approved', 'ntf.return.rejected': 'Your return for order {id} was declined',
+      'ntf.ticket.new': 'New support request', 'ntf.ticket.reply': 'Support replied to your request', 'ntf.vendor.new': 'New vendor application',
       'src.platform': 'Sold by Jumla', 'src.vendor': 'Verified partner vendor', 'src.platform.short': 'Jumla', 'src.vendor.short': 'Partner vendor',
       'src.platform.desc': 'Stocked, sold and shipped directly by Jumla.', 'src.vendor.desc': 'Supplied by a verified partner vendor. Payment, delivery and support are handled by Jumla.',
       'st.placed': 'Order placed', 'st.confirmed': 'Confirmed', 'st.packed': 'Packed', 'st.shipped': 'Shipped', 'st.delivered': 'Delivered', 'st.cancelled': 'Cancelled', 'st.returned': 'Returned',
@@ -338,7 +398,7 @@
       'store.search': 'Search products, SKUs, categories…', 'store.sell': 'Sell on Jumla', 'store.track': 'Track order', 'store.help': 'Help: 920 000 000',
       'store.topline': 'Wholesale prices · VAT invoices · Delivery across the Kingdom',
       'foot.about': 'Jumla is the wholesale marketplace for clothing and apparel in Saudi Arabia.', 'foot.shop': 'Shop', 'foot.sellers': 'For vendors', 'foot.support': 'Support',
-      'foot.apply': 'Become a vendor', 'foot.vendorLogin': 'Vendor portal', 'foot.returns': 'Returns & refunds', 'foot.deliveryInfo': 'Delivery information', 'foot.contact': 'Contact us',
+      'foot.apply': 'Become a vendor', 'foot.vendorLogin': 'Vendor portal', 'foot.returns': 'Returns & refunds', 'foot.deliveryInfo': 'Delivery information', 'foot.contact': 'Help & contact', 'foot.vendorTerms': 'Vendor agreement',
       'foot.rights': '© {y} Jumla Trading Company. All rights reserved.', 'foot.vatline': 'VAT No. {vat} · CR {cr}',
       'dash.viewStore': 'View store', 'portal.admin': 'Admin', 'portal.vendor': 'Vendor portal',
       'demo.title': 'Demo', 'demo.switch': 'Switch role', 'demo.customer': 'Customer (buyer)', 'demo.vendor': 'Vendor', 'demo.vendorPending': 'Vendor (pending approval)', 'demo.admin': 'Super admin', 'demo.guest': 'Guest (signed out)', 'demo.reset': 'Reset demo data', 'demo.resetQ': 'Reset all demo data to the original sample data?',
@@ -361,6 +421,18 @@
       'price': 'السعر', 'qty': 'الكمية', 'quantity': 'الكمية', 'stock': 'المخزون', 'sku': 'رمز المنتج', 'category': 'القسم', 'color': 'اللون', 'size': 'المقاس', 'unitPrice': 'سعر الوحدة',
       'subtotal': 'المجموع الفرعي', 'discount': 'الخصم', 'shipping': 'التوصيل', 'vat': 'ضريبة القيمة المضافة ({pct}٪)', 'grandTotal': 'الإجمالي شامل الضريبة', 'exVat': 'غير شامل الضريبة', 'inclVat': 'شامل الضريبة', 'free': 'مجاني',
       'perPiece': 'للقطعة', 'pieces': 'قطعة', 'moq': 'الحد الأدنى للطلب', 'moqN': 'الحد الأدنى {n} قطعة',
+      'pack': 'عبوة', 'packs': 'العبوات', 'packsN': '{n} عبوة', 'packOf': 'عبوة من {n} قطعة', 'pcsPerPack': 'عدد القطع في العبوة', 'packSizes': 'المقاسات في العبوة', 'perPack': 'للعبوة', 'minPacks': 'الحد الأدنى {n} عبوة', 'pcs': 'قطعة',
+      'left.h': 'باقي {n} ساعة', 'left.m': 'باقي {n} دقيقة', 'comingSoon': 'قريباً', 'autoTranslate': 'ترجمة تلقائية', 'help': 'المساعدة', 'terms': 'الشروط والأحكام', 'returnPolicy': 'سياسة الإرجاع', 'support': 'الدعم',
+      'accept': 'قبول', 'acceptOrder': 'قبول الطلب', 'rejectOrder': 'رفض الطلب',
+      'cancel.rejected': 'رفضه المورد', 'cancel.expired': 'ألغي تلقائياً — لم يرد المورد في الوقت المحدد', 'cancel.customer': 'تعذر علينا تنفيذ هذا الطلب. تم استرداد المبلغ المدفوع كاملاً.',
+      'rr.requested': 'طلب إرجاع', 'rr.approved': 'تمت الموافقة على الإرجاع', 'rr.rejected': 'تم رفض الإرجاع',
+      'rreason.damaged': 'بضاعة تالفة', 'rreason.wrong': 'منتج غير المطلوب', 'rreason.short': 'قطع ناقصة', 'rreason.other': 'سبب آخر',
+      'tk.open': 'مفتوح', 'tk.closed': 'مغلق',
+      'ntf.title': 'الإشعارات', 'ntf.empty': 'لا توجد إشعارات بعد', 'ntf.channels': 'ترسل أيضاً عبر واتساب والرسائل النصية والبريد الإلكتروني.',
+      'ntf.order.new': 'طلب جديد {id} بانتظار القبول', 'ntf.order.reminder': 'تذكير: الطلب {id} ما زال بانتظار ردك وسيلغى إذا لم ترد.', 'ntf.order.late': 'لم يقبل الطلب {id} في الوقت المحدد — أرسل تذكير للمورد',
+      'ntf.order.expired': 'ألغي الطلب {id} لعدم الرد في الوقت المحدد', 'ntf.order.rejected': 'رفض المورد الطلب {id}', 'ntf.order.confirmed': 'تم تأكيد طلبك {id}', 'ntf.order.cancelled': 'ألغي طلبك {id} وتم استرداد المبلغ',
+      'ntf.return.new': 'طلب إرجاع للطلب {id}', 'ntf.return.approved': 'تمت الموافقة على إرجاع الطلب {id}', 'ntf.return.rejected': 'تم رفض إرجاع الطلب {id}',
+      'ntf.ticket.new': 'طلب دعم جديد', 'ntf.ticket.reply': 'رد فريق الدعم على طلبك', 'ntf.vendor.new': 'طلب انضمام مورد جديد',
       'src.platform': 'يباع من جملة', 'src.vendor': 'مورد شريك موثّق', 'src.platform.short': 'جملة', 'src.vendor.short': 'مورد شريك',
       'src.platform.desc': 'منتج متوفر في مخازن جملة ويباع ويشحن مباشرة منها.', 'src.vendor.desc': 'منتج من مورد شريك موثّق. الدفع والتوصيل وخدمة العملاء عبر جملة.',
       'st.placed': 'تم الطلب', 'st.confirmed': 'مؤكد', 'st.packed': 'تم التجهيز', 'st.shipped': 'تم الشحن', 'st.delivered': 'تم التوصيل', 'st.cancelled': 'ملغي', 'st.returned': 'مرتجع',
@@ -374,7 +446,7 @@
       'store.search': 'ابحث عن منتج أو رمز أو قسم…', 'store.sell': 'بع على جملة', 'store.track': 'تتبع الطلب', 'store.help': 'المساعدة: 920 000 000',
       'store.topline': 'أسعار الجملة · فواتير ضريبية · توصيل لجميع مناطق المملكة',
       'foot.about': 'جملة هي سوق الجملة للملابس والأزياء في المملكة العربية السعودية.', 'foot.shop': 'تسوق', 'foot.sellers': 'للموردين', 'foot.support': 'الدعم',
-      'foot.apply': 'انضم كمورد', 'foot.vendorLogin': 'بوابة الموردين', 'foot.returns': 'الإرجاع والاسترداد', 'foot.deliveryInfo': 'معلومات التوصيل', 'foot.contact': 'تواصل معنا',
+      'foot.apply': 'انضم كمورد', 'foot.vendorLogin': 'بوابة الموردين', 'foot.returns': 'الإرجاع والاسترداد', 'foot.deliveryInfo': 'معلومات التوصيل', 'foot.contact': 'المساعدة والتواصل', 'foot.vendorTerms': 'اتفاقية الموردين',
       'foot.rights': '© {y} شركة جملة للتجارة. جميع الحقوق محفوظة.', 'foot.vatline': 'الرقم الضريبي {vat} · السجل التجاري {cr}',
       'dash.viewStore': 'عرض المتجر', 'portal.admin': 'الإدارة', 'portal.vendor': 'بوابة الموردين',
       'demo.title': 'تجربة', 'demo.switch': 'تبديل الدور', 'demo.customer': 'عميل (مشتري)', 'demo.vendor': 'مورد', 'demo.vendorPending': 'مورد (بانتظار الموافقة)', 'demo.admin': 'المدير العام', 'demo.guest': 'زائر (بدون تسجيل)', 'demo.reset': 'إعادة ضبط البيانات', 'demo.resetQ': 'إعادة جميع البيانات التجريبية إلى وضعها الأصلي؟',
@@ -419,8 +491,8 @@
     applyVendor: function (d) {
       if (DB.users.some(function (u) { return u.email.toLowerCase() === d.email.trim().toLowerCase(); })) return { ok: false, error: t('err.emailUsed') };
       var vid = uid('v'), u = { id: uid('u'), role: 'vendor', vendorId: vid, name: d.contactName, email: d.email.trim(), password: d.password, phone: d.phone || '', active: true, createdAt: Date.now() };
-      var v = { id: vid, code: 'V-' + (DB.seq.vendor++), userId: u.id, company: { en: d.companyEn || d.companyAr || '', ar: d.companyAr || d.companyEn || '' }, cr: d.cr || '', vat: d.vat || '', iban: d.iban || '', bank: d.bank || '', contactName: d.contactName, phone: d.phone || '', email: d.email.trim(), city: d.city || 'riyadh', address: d.address || '', categories: d.categories || [], docs: d.docs || [], status: 'pending', commission: DB.settings.defaultCommission, appliedAt: Date.now(), decidedAt: null, note: '' };
-      DB.users.push(u); DB.vendors.push(v); DB.session = u.id; DB.save(); return { ok: true, user: u, vendor: v };
+      var v = { id: vid, code: 'V-' + (DB.seq.vendor++), userId: u.id, company: { en: d.companyEn || d.companyAr || '', ar: d.companyAr || d.companyEn || '' }, cr: d.cr || '', vat: d.vat || '', iban: d.iban || '', bank: d.bank || '', contactName: d.contactName, phone: d.phone || '', email: d.email.trim(), city: d.city || 'riyadh', address: d.address || '', categories: d.categories || [], docs: d.docs || [], status: 'pending', commission: DB.settings.defaultCommission, agreedAt: Date.now(), appliedAt: Date.now(), decidedAt: null, note: '' };
+      DB.users.push(u); DB.vendors.push(v); DB.session = u.id; Notify.push('admin', 'vendor.new', ''); DB.save(); return { ok: true, user: u, vendor: v };
     }
   };
 
@@ -443,6 +515,10 @@
       var v = Catalog.vendorById(p.sellerId); return !!v && v.status === 'approved';
     },
     visible: function () { return DB.products.filter(Catalog.isLive); },
+    /** pieces in one pack, and the smallest number of packs a buyer may order */
+    packQty: function (p) { return Math.max(1, (p.pack && p.pack.qty) || 1); },
+    minPacks: function (p) { return Math.max(1, Math.ceil((p.moq || 1) / Catalog.packQty(p))); },
+    stockPacks: function (p) { return Math.floor(Math.max(0, p.stock) / Catalog.packQty(p)); },
     stockState: function (p) { return p.stock <= 0 || p.stock < p.moq ? 'out' : p.stock < p.moq * 5 ? 'low' : 'in'; },
     discountPct: function (p) { return p.discount && p.discount.pct > 0 && (!p.discount.until || p.discount.until > Date.now()) ? p.discount.pct : 0; }
   };
@@ -481,44 +557,46 @@
     return { ok: true, coupon: c, amount: round(amount) };
   }
   var Cart = {
-    /** raw lines: [{productId, colorId, size, qty}] */
+    /** raw lines: [{productId, packs}] — buyers order whole packs only, never a size or colour */
     lines: function () { return DB.cart; },
-    count: function () { return DB.cart.reduce(function (a, l) { return a + l.qty; }, 0); },
+    /** total packs in the cart */
+    count: function () { return DB.cart.reduce(function (a, l) { return a + l.packs; }, 0); },
     lineCount: function () { return DB.cart.length; },
-    add: function (productId, colorId, size, qty) {
-      qty = Math.max(parseInt(qty, 10) || 0, 0); if (!qty) return;
-      var l = DB.cart.filter(function (x) { return x.productId === productId && x.colorId === colorId && x.size === size; })[0];
-      if (l) l.qty += qty; else DB.cart.push({ productId: productId, colorId: colorId, size: size, qty: qty });
+    packsOf: function (productId) { var l = DB.cart.filter(function (x) { return x.productId === productId; })[0]; return l ? l.packs : 0; },
+    add: function (productId, packs) {
+      packs = Math.max(parseInt(packs, 10) || 0, 0); if (!packs) return;
+      var l = DB.cart.filter(function (x) { return x.productId === productId; })[0];
+      if (l) l.packs += packs; else DB.cart.push({ productId: productId, packs: packs });
       DB.save();
     },
-    setQty: function (index, qty) { qty = Math.max(parseInt(qty, 10) || 0, 0); if (!DB.cart[index]) return; if (qty <= 0) DB.cart.splice(index, 1); else DB.cart[index].qty = qty; DB.save(); },
+    /** set the number of packs of cart line `index` (0 removes the line) */
+    setQty: function (index, packs) { packs = Math.max(parseInt(packs, 10) || 0, 0); if (!DB.cart[index]) return; if (packs <= 0) DB.cart.splice(index, 1); else DB.cart[index].packs = packs; DB.save(); },
     remove: function (index) { DB.cart.splice(index, 1); DB.save(); },
     removeProduct: function (productId) { DB.cart = DB.cart.filter(function (l) { return l.productId !== productId; }); DB.save(); },
     clear: function () { DB.cart = []; DB.save(); },
     /**
-     * Priced cart. Tier price is based on the TOTAL quantity of a product across all its color/size lines.
-     * returns { groups:[{product, qty, unit, list, discountPct, total, moqOk, stockOk, lines:[{index,color,size,qty,lineTotal}]}], subtotal, units, ok, sellers:[ids] }
+     * Priced cart, one group per product. The tier price is based on the total PIECES (packs × pieces per pack).
+     * returns { groups:[{index, product, packs, packQty, qty(pieces), unit, list, base, discountPct, packPrice, total, moqOk, stockOk}], subtotal, units(pieces), packs, ok, sellers:[ids] }
      */
     detail: function () {
-      var groups = [], map = {};
+      var groups = [];
       DB.cart.forEach(function (l, index) {
         var p = Catalog.byId(l.productId); if (!p || !Catalog.isLive(p)) return;
-        var g = map[p.id]; if (!g) { g = map[p.id] = { product: p, qty: 0, lines: [] }; groups.push(g); }
-        var color = p.colors.filter(function (c) { return c.id === l.colorId; })[0] || p.colors[0];
-        g.qty += l.qty; g.lines.push({ index: index, color: color, size: l.size, qty: l.qty });
+        var pq = Catalog.packQty(p);
+        groups.push({ index: index, product: p, packs: l.packs, packQty: pq, qty: l.packs * pq });
       });
-      var subtotal = 0, units = 0, ok = groups.length > 0, sellers = [];
+      var subtotal = 0, units = 0, packs = 0, ok = groups.length > 0, sellers = [];
       groups.forEach(function (g) {
         var pr = Pricing.unit(g.product, g.qty);
         g.unit = pr.unit; g.list = pr.list; g.base = pr.base; g.discountPct = pr.discountPct;
-        g.lines.forEach(function (l) { l.lineTotal = round(l.qty * g.unit); });
-        g.total = round(g.lines.reduce(function (a, l) { return a + l.lineTotal; }, 0));
+        g.packPrice = round(g.unit * g.packQty);
+        g.total = round(g.qty * g.unit);
         g.moqOk = g.qty >= g.product.moq; g.stockOk = g.qty <= g.product.stock;
         if (!g.moqOk || !g.stockOk) ok = false;
-        subtotal += g.total; units += g.qty;
+        subtotal += g.total; units += g.qty; packs += g.packs;
         if (sellers.indexOf(g.product.sellerId) < 0) sellers.push(g.product.sellerId);
       });
-      return { groups: groups, subtotal: round(subtotal), units: units, ok: ok, sellers: sellers };
+      return { groups: groups, subtotal: round(subtotal), units: units, packs: packs, ok: ok, sellers: sellers };
     },
     /** totals for the checkout summary. opts: {coupon, deliveryMethod} */
     totals: function (opts) {
@@ -552,7 +630,8 @@
     next: function (o, role) {
       var n = NEXT[o.status] || [];
       if (role === 'admin') return n.slice();
-      if (role === 'vendor') return n.filter(function (s) { return s === 'confirmed' || s === 'packed' || s === 'shipped'; });
+      /* a vendor accepts or rejects a new order with Orders.accept / Orders.reject — not through setStatus */
+      if (role === 'vendor') return n.filter(function (s) { return s === 'packed' || s === 'shipped'; });
       if (role === 'customer') return o.status === 'placed' ? ['cancelled'] : [];
       return [];
     },
@@ -560,13 +639,83 @@
       opts = opts || {};
       var o = Orders.byId(id); if (!o) return null;
       o.status = status;
-      o.timeline.push({ status: status, at: Date.now(), by: opts.by || (Auth.user() ? Auth.user().role : 'system'), note: opts.note || '' });
+      var entry = { status: status, at: Date.now(), by: opts.by || (Auth.user() ? Auth.user().role : 'system'), note: opts.note || '' };
+      if (opts.reason) entry.reason = opts.reason;
+      o.timeline.push(entry);
       if (opts.tracking) o.tracking = opts.tracking;
       if (status === 'shipped' && !o.tracking) o.tracking = 'SMSA' + Math.floor(100000000 + Math.random() * 899999999);
       if (status === 'cancelled' || status === 'returned') {
         o.items.forEach(function (it) { var p = Catalog.byId(it.productId); if (p) { p.stock += it.qty; p.sold = Math.max(0, (p.sold || 0) - it.qty); } });
         if (o.payment.status === 'paid') o.payment.status = 'refunded';
       }
+      DB.save(); return o;
+    },
+    packs: function (o) { return o.items.reduce(function (a, i) { return a + (i.packs || 0); }, 0); },
+    /* ---------- vendor acceptance: 24 h to accept, then a reminder, then automatic cancellation ---------- */
+    /**
+     * Where a vendor order stands in the acceptance window. null for platform orders and for orders already decided.
+     * returns { deadline, cancelAt, late (reminder stage), reminded, msLeft (to the next step), hoursLeft }
+     */
+    acceptState: function (o) {
+      if (!o || o.sellerId === 'platform' || o.status !== 'placed') return null;
+      var H = 3600000, deadline = o.createdAt + (DB.settings.acceptHours || 24) * H, cancelAt = deadline + (DB.settings.acceptGraceHours || 0) * H, now = Date.now(), late = now >= deadline;
+      var left = Math.max(0, (late ? cancelAt : deadline) - now);
+      return { deadline: deadline, cancelAt: cancelAt, late: late, reminded: !!o.reminderAt, msLeft: left, hoursLeft: Math.ceil(left / H) };
+    },
+    /** the cancellation reason code of a cancelled order: 'rejected' (by vendor), 'expired' (no answer in time) or '' */
+    cancelReason: function (o) { var e = o.timeline.filter(function (x) { return x.status === 'cancelled'; })[0]; return (e && e.reason) || ''; },
+    accept: function (id) {
+      var o = Orders.byId(id); if (!o || o.status !== 'placed') return null;
+      Orders.setStatus(id, 'confirmed', { by: Auth.user() ? Auth.user().role : 'vendor' });
+      Notify.push(o.customerId, 'order.confirmed', o.id);
+      DB.save(); return o;
+    },
+    reject: function (id, reasonText) {
+      var o = Orders.byId(id); if (!o || o.status !== 'placed') return null;
+      Orders.setStatus(id, 'cancelled', { by: 'vendor', reason: 'rejected', note: reasonText || '' });
+      Notify.push('admin', 'order.rejected', o.id); Notify.push(o.customerId, 'order.cancelled', o.id);
+      DB.save(); return o;
+    },
+    /** send reminders and cancel unanswered vendor orders. Runs on every page load. */
+    sweep: function () {
+      var changed = false;
+      DB.orders.forEach(function (o) {
+        var a = Orders.acceptState(o); if (!a || !a.late) return;
+        if (!o.reminderAt) { o.reminderAt = Date.now(); Notify.push(o.sellerId, 'order.reminder', o.id); Notify.push('admin', 'order.late', o.id); changed = true; }
+        if (Date.now() >= a.cancelAt) {
+          Orders.setStatus(o.id, 'cancelled', { by: 'system', reason: 'expired' });
+          Notify.push(o.sellerId, 'order.expired', o.id); Notify.push('admin', 'order.expired', o.id); Notify.push(o.customerId, 'order.cancelled', o.id); changed = true;
+        }
+      });
+      if (changed) DB.save();
+      return changed;
+    },
+    /** DEMO ONLY: jump an unanswered vendor order to its next step (reminder, then auto-cancel) without waiting. */
+    fastForward: function (id) {
+      var o = Orders.byId(id), a = Orders.acceptState(o); if (!a) return null;
+      var H = 3600000, age = (a.late ? (DB.settings.acceptHours + DB.settings.acceptGraceHours) : DB.settings.acceptHours) * H + 60000;
+      o.createdAt = Date.now() - age; o.timeline[0].at = o.createdAt;
+      if (a.late && !o.reminderAt) o.reminderAt = o.createdAt + DB.settings.acceptHours * H;
+      Orders.sweep(); DB.save(); return o;
+    },
+    /* ---------- returns: customer asks, admin decides ---------- */
+    deliveredAt: function (o) { var e = o.timeline.filter(function (x) { return x.status === 'delivered'; })[0]; return e ? e.at : null; },
+    RETURN_REASONS: ['damaged', 'wrong', 'short', 'other'],
+    canReturn: function (o) {
+      if (!o || o.status !== 'delivered' || o.returnReq) return false;
+      var d = Orders.deliveredAt(o); return !!d && Date.now() - d <= (DB.settings.returnDays || 7) * DAY;
+    },
+    requestReturn: function (id, reason, noteText) {
+      var o = Orders.byId(id); if (!Orders.canReturn(o)) return null;
+      o.returnReq = { status: 'requested', reason: reason || 'other', note: noteText || '', at: Date.now(), decidedAt: null, reply: '' };
+      Notify.push('admin', 'return.new', o.id); DB.save(); return o;
+    },
+    /** admin decision. approve=true marks the order returned (stock back, payment refunded). */
+    decideReturn: function (id, approve, reply) {
+      var o = Orders.byId(id); if (!o || !o.returnReq || o.returnReq.status !== 'requested') return null;
+      o.returnReq.status = approve ? 'approved' : 'rejected'; o.returnReq.decidedAt = Date.now(); o.returnReq.reply = reply || '';
+      if (approve) Orders.setStatus(id, 'returned', { by: 'admin', note: reply || '' });
+      Notify.push(o.customerId, approve ? 'return.approved' : 'return.rejected', o.id);
       DB.save(); return o;
     },
     setPayment: function (id, status) { var o = Orders.byId(id); if (o) { o.payment.status = status; DB.save(); } return o; },
@@ -592,9 +741,7 @@
       order.forEach(function (sellerId, i) {
         var groups = bySeller[sellerId], items = [], sub = 0, last = i === order.length - 1;
         groups.forEach(function (g) {
-          g.lines.forEach(function (l) {
-            items.push({ productId: g.product.id, sku: g.product.sku, name: clone(g.product.name), art: g.product.art, color: { id: l.color.id, en: l.color.en, ar: l.color.ar, hex: l.color.hex }, size: l.size, qty: l.qty, unitPrice: g.unit, lineTotal: l.lineTotal });
-          });
+          items.push({ productId: g.product.id, sku: g.product.sku, name: clone(g.product.name), art: g.product.art, hex: (g.product.colors && g.product.colors[0] && g.product.colors[0].hex) || '', pack: clone(g.product.pack || { qty: 1, sizes: '' }), packs: g.packs, qty: g.qty, unitPrice: g.unit, lineTotal: g.total });
           g.product.stock -= g.qty; g.product.sold = (g.product.sold || 0) + g.qty; sub += g.total;
         });
         sub = round(sub);
@@ -616,11 +763,77 @@
           commissionRate: vendor ? vendor.commission : 0, payoutStatus: vendor ? 'pending' : 'na', invoiceEdit: null
         };
         DB.orders.unshift(o); created.push(o);
+        Notify.push(vendor ? sellerId : 'admin', 'order.new', o.id);
       });
       if (tot.coupon) { var c = DB.coupons.filter(function (x) { return x.code === tot.coupon; })[0]; if (c) c.used++; }
       DB.cart = []; DB.save();
       return { ok: true, orders: created, groupId: groupId };
     }
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* Notifications, support tickets, auto-translation                    */
+  /* ------------------------------------------------------------------ */
+  /**
+   * In-app notifications. `to` is 'admin', a vendor id ('v1') or a customer user id.
+   * In the real system the same events also go out by WhatsApp / SMS / email — here they are only listed in the portal.
+   * types: order.new, order.reminder, order.late, order.expired, order.rejected, order.confirmed, order.cancelled,
+   *        return.new, return.approved, return.rejected, ticket.new, ticket.reply, vendor.new   (text: t('ntf.' + type, {id}))
+   */
+  var Notify = {
+    push: function (to, type, orderId) { DB.notifications.unshift({ id: uid('n'), to: to, type: type, orderId: orderId || '', at: Date.now(), read: false }); if (DB.notifications.length > 300) DB.notifications.length = 300; },
+    list: function (to) { return DB.notifications.filter(function (n) { return n.to === to; }); },
+    unread: function (to) { return Notify.list(to).filter(function (n) { return !n.read; }).length; },
+    markRead: function (to) { Notify.list(to).forEach(function (n) { n.read = true; }); DB.save(); },
+    text: function (n) { return t('ntf.' + n.type, { id: n.orderId }); },
+    /** the inbox id of the signed-in user: 'admin', their vendor id, or their user id */
+    me: function () { var u = Auth.user(); return !u ? '' : u.role === 'admin' ? 'admin' : u.role === 'vendor' ? u.vendorId : u.id; }
+  };
+
+  /** Help desk. Customers and vendors write to the platform (never to each other); the admin replies. */
+  var Support = {
+    /** d: { subject, message, orderId?, name?, contact? } — works for guests too */
+    open: function (d) {
+      var u = Auth.user();
+      var tk = { id: 'T-' + (DB.seq.ticket++), userId: u ? u.id : '', role: u ? u.role : 'guest', name: d.name || (u ? u.name : ''), contact: d.contact || (u ? (u.phone || u.email) : ''), orderId: d.orderId || '', subject: d.subject || '', message: d.message || '', at: Date.now(), status: 'open', reply: '', repliedAt: null };
+      DB.tickets.unshift(tk); Notify.push('admin', 'ticket.new', tk.orderId); DB.save(); return tk;
+    },
+    list: function () { return DB.tickets.slice().sort(function (a, b) { return b.at - a.at; }); },
+    mine: function () { var u = Auth.user(); return u ? Support.list().filter(function (x) { return x.userId === u.id; }) : []; },
+    byId: function (id) { return DB.tickets.filter(function (x) { return x.id === id; })[0] || null; },
+    openCount: function () { return DB.tickets.filter(function (x) { return x.status === 'open'; }).length; },
+    /** admin reply; close=true also closes the ticket */
+    reply: function (id, text, close) {
+      var tk = Support.byId(id); if (!tk) return null;
+      tk.reply = text || tk.reply; tk.repliedAt = Date.now(); if (close) tk.status = 'closed';
+      if (tk.userId) { var u = DB.users.filter(function (x) { return x.id === tk.userId; })[0]; if (u) Notify.push(u.role === 'vendor' ? u.vendorId : u.id, 'ticket.reply', tk.orderId); }
+      DB.save(); return tk;
+    },
+    /** wa.me link of the platform support number */
+    whatsapp: function (text) { return 'https://wa.me/' + String(DB.settings.support.whatsapp).replace(/[^0-9]/g, '') + (text ? '?text=' + encodeURIComponent(text) : ''); }
+  };
+
+  /* Auto-translation for product forms. MOCKUP: a small built-in word list stands in for a real translation
+     service, so a seller can type one language and get a draft of the other, which they can still edit. */
+  var WORDS = [['t-shirt', 'تيشيرت'], ['shirt', 'قميص'], ['polo', 'بولو'], ['thobe', 'ثوب'], ['abaya', 'عباءة'], ['dress', 'فستان'], ['pants', 'بنطال'], ['trousers', 'بنطال'], ['jeans', 'جينز'], ['hoodie', 'هودي'], ['jacket', 'جاكيت'], ['tracksuit', 'بدلة رياضية'], ['jersey', 'قميص رياضي'], ['uniform', 'زي موحد'], ['scarf', 'وشاح'], ['shemagh', 'شماغ'], ['ghutra', 'غترة'], ['cap', 'قبعة'], ['bag', 'حقيبة'], ['socks', 'جوارب'], ['sandals', 'صندل'], ['sneakers', 'حذاء رياضي'], ['shoes', 'أحذية'], ['set', 'طقم'], ['pack', 'عبوة'], ['carton', 'كرتون'],
+    ['cotton', 'قطن'], ['linen', 'كتان'], ['wool', 'صوف'], ['polyester', 'بوليستر'], ['denim', 'دنيم'], ['leather', 'جلد'], ['silk', 'حرير'], ['fabric', 'قماش'], ['blend', 'مخلوط'],
+    ['men', 'رجالي'], ['mens', 'رجالي'], ['women', 'نسائي'], ['womens', 'نسائي'], ['kids', 'أطفال'], ['girls', 'بناتي'], ['boys', 'ولادي'], ['school', 'مدرسي'], ['sports', 'رياضي'], ['sport', 'رياضي'], ['winter', 'شتوي'], ['summer', 'صيفي'], ['classic', 'كلاسيكي'], ['premium', 'فاخر'], ['embroidered', 'مطرز'], ['plain', 'سادة'], ['printed', 'مطبوع'], ['soft', 'ناعم'], ['heavy', 'ثقيل'], ['light', 'خفيف'], ['new', 'جديد'], ['quality', 'جودة'], ['high', 'عالية'], ['wholesale', 'جملة'], ['assorted', 'متنوعة'], ['sizes', 'مقاسات'], ['size', 'مقاس'], ['colors', 'ألوان'], ['colours', 'ألوان'], ['pieces', 'قطع'], ['piece', 'قطعة'],
+    ['white', 'أبيض'], ['black', 'أسود'], ['navy', 'كحلي'], ['grey', 'رمادي'], ['gray', 'رمادي'], ['beige', 'بيج'], ['olive', 'زيتي'], ['red', 'أحمر'], ['blue', 'أزرق'], ['green', 'أخضر'], ['brown', 'بني'], ['pink', 'وردي'],
+    ['with', 'مع'], ['and', 'و'], ['for', 'لـ'], ['of', 'من'], ['in', 'في'], ['the', ''], ['a', ''], ['made', 'مصنوع'], ['saudi', 'سعودي']];
+  /** I18n.translate('Classic cotton shirt', 'ar') -> draft translation (to: 'ar' | 'en'). Unknown words are kept as typed. */
+  I18n.translate = function (text, to) {
+    var toAr = to === 'ar', map = {};
+    WORDS.forEach(function (w) { var k = toAr ? w[0] : w[1]; if (k && map[k] == null) map[k] = toAr ? w[1] : w[0]; });
+    var words = String(text || '').split(/(\s+)/).map(function (w) {
+      if (/^\s*$/.test(w)) return w;
+      var m = w.match(/^([^\w\u0600-\u06FF]*)(.*?)([^\w\u0600-\u06FF]*)$/), core = m[2], key = toAr ? core.toLowerCase().replace(/[’']s?$/, '') : core.replace(/^ال/, '');
+      var hit = map[key] != null ? map[key] : (!toAr && map[core] != null ? map[core] : null);
+      if (hit == null) return w;
+      if (!toAr && hit) hit = hit.charAt(0).toUpperCase() === hit.charAt(0) ? hit : hit;
+      return m[1] + hit + m[3];
+    }).join('').replace(/\s{2,}/g, ' ').trim();
+    if (!toAr && words) words = words.charAt(0).toUpperCase() + words.slice(1);
+    return words;
   };
 
   /* ------------------------------------------------------------------ */
@@ -809,14 +1022,16 @@
     },
     vendorStatusBadge: function (status) { var cls = { approved: 'badge-ok', pending: 'badge-warn', rejected: 'badge-danger', suspended: 'badge-danger' }[status] || ''; return '<span class="badge ' + cls + '">' + esc(t('vs.' + status)) + '</span>'; },
     stockBadge: function (p) { var s = Catalog.stockState(p); var cls = { in: 'badge-ok', low: 'badge-warn', out: 'badge-danger' }[s]; return '<span class="badge ' + cls + '">' + esc(t('stock.' + s)) + '</span>'; },
-    /** Customer-facing seller badge. Accepts a product, an order or a sellerId. NEVER reveals the vendor's identity. */
-    sourceBadge: function (x, short) {
-      var type = Catalog.sellerType(typeof x === 'string' ? x : x.sellerId);
-      return '<span class="src src-' + type + '">' + UI.icon(type === 'platform' ? 'shield' : 'store') + esc(t('src.' + type + (short ? '.short' : ''))) + '</span>';
-    },
+    /** Customers are never told who supplies a product (own stock or a vendor): the whole store is one seller.
+        Kept as a no-op so nothing customer-facing can show a seller label by accident. Admin screens use Catalog.sellerName. */
+    sourceBadge: function () { return ''; },
+    /** "Pack of 12 · S-2, M-4, L-4, XL-2" for a product or an order item */
+    packLabel: function (x) { var k = x && x.pack; if (!k) return ''; return t('packOf', { n: UI.num(k.qty) }) + (k.sizes ? ' · ' + k.sizes : ''); },
+    /** "2 h left" / "45 min left" style countdown text for Orders.acceptState(o).msLeft */
+    timeLeft: function (ms) { var m = Math.max(0, Math.round(ms / 60000)); return m >= 60 ? t('left.h', { n: UI.num(Math.round(m / 60)) }) : t('left.m', { n: UI.num(m) }); },
     thumb: function (p, cls) { return '<span class="thumb ' + (cls || '') + '">' + Art.product(p) + '</span>'; },
     /** thumbnail for an order line item (uses the color that was ordered) */
-    itemThumb: function (it, cls) { var p = Catalog.byId(it.productId); return '<span class="thumb ' + (cls || '') + '">' + (p && p.image ? Art.product(p) : Art.shape(it.art || (p && p.art) || 'tshirt', it.color && it.color.hex || '#0e6b4e')) + '</span>'; },
+    itemThumb: function (it, cls) { var p = Catalog.byId(it.productId); return '<span class="thumb ' + (cls || '') + '">' + (p && p.image ? Art.product(p) : Art.shape(it.art || (p && p.art) || 'tshirt', it.hex || (it.color && it.color.hex) || '#0e6b4e')) + '</span>'; },
     empty: function (title, text, icon) { return '<div class="empty">' + UI.icon(icon || 'box') + '<h3>' + esc(title || t('empty.title')) + '</h3><p>' + esc(text == null ? t('empty.text') : text) + '</p></div>'; },
 
     langToggle: function () {
@@ -971,7 +1186,7 @@
           account = '<div class="menu"><button type="button" class="btn btn-ghost" data-menu>' + '<span class="avatar">' + esc(UI.initials(u.name)) + '</span><span class="hide-sm">' + esc(u.name.split(' ')[0]) + '</span></button><div class="menu-pop hidden">' + items + '<hr><button type="button" data-logout>' + UI.icon('logout') + esc(t('signOut')) + '</button></div></div>';
         }
         head.innerHTML =
-          '<div class="store-top no-print"><div class="wrap"><span class="hide-xs">' + esc(t('store.topline')) + '</span><span class="row" style="gap:18px"><a href="login.html?tab=vendor">' + esc(t('store.sell')) + '</a><a href="account.html#/orders" class="hide-xs">' + esc(t('store.track')) + '</a><span class="hide-xs ltr">' + esc(t('store.help')) + '</span></span></div></div>' +
+          '<div class="store-top no-print"><div class="wrap"><span class="hide-xs">' + esc(t('store.topline')) + '</span><span class="row" style="gap:18px"><a href="login.html?tab=vendor">' + esc(t('store.sell')) + '</a><a href="account.html#/orders" class="hide-xs">' + esc(t('store.track')) + '</a><a href="index.html#/help">' + esc(t('help')) + '</a></span></div></div>' +
           '<header class="store-head no-print"><div class="wrap">' +
           '<a class="brand" href="index.html#/">' + UI.brandHtml() + '</a>' +
           '<form class="search" data-search role="search"><input class="input" name="q" type="search" autocomplete="off" placeholder="' + esc(t('store.search')) + '" value="' + esc(q) + '" aria-label="' + esc(t('search')) + '">' + UI.icon('search') + '</form>' +
@@ -982,8 +1197,8 @@
         foot.innerHTML = '<footer class="store-foot no-print"><div class="wrap"><div class="grid g4">' +
           '<div><a class="brand" href="index.html#/">' + UI.brandHtml() + '</a><p class="mt-1">' + esc(t('foot.about')) + '</p></div>' +
           '<div><h4>' + esc(t('foot.shop')) + '</h4>' + DB.categories.slice(0, 5).map(function (c2) { return '<a href="index.html#/shop?cat=' + c2.id + '">' + esc(L(c2)) + '</a>'; }).join('') + '</div>' +
-          '<div><h4>' + esc(t('foot.sellers')) + '</h4><a href="login.html?tab=vendor">' + esc(t('foot.apply')) + '</a><a href="vendor.html">' + esc(t('foot.vendorLogin')) + '</a></div>' +
-          '<div><h4>' + esc(t('foot.support')) + '</h4><a href="account.html#/orders">' + esc(t('store.track')) + '</a><a href="index.html#/info/delivery">' + esc(t('foot.deliveryInfo')) + '</a><a href="index.html#/info/returns">' + esc(t('foot.returns')) + '</a><a href="mailto:' + esc(co.email) + '">' + esc(t('foot.contact')) + '</a></div>' +
+          '<div><h4>' + esc(t('foot.sellers')) + '</h4><a href="login.html?tab=vendor">' + esc(t('foot.apply')) + '</a><a href="vendor.html">' + esc(t('foot.vendorLogin')) + '</a><a href="index.html#/info/vendor-terms">' + esc(t('foot.vendorTerms')) + '</a></div>' +
+          '<div><h4>' + esc(t('foot.support')) + '</h4><a href="account.html#/orders">' + esc(t('store.track')) + '</a><a href="index.html#/info/delivery">' + esc(t('foot.deliveryInfo')) + '</a><a href="index.html#/info/returns">' + esc(t('foot.returns')) + '</a><a href="index.html#/info/terms">' + esc(t('terms')) + '</a><a href="index.html#/help">' + esc(t('foot.contact')) + '</a></div>' +
           '</div><div class="legal"><span>' + esc(t('foot.rights', { y: new Date().getFullYear() })) + '</span><span class="ltr">' + esc(t('foot.vatline', { vat: co.vat, cr: co.cr })) + '</span></div></div></footer>';
       }
       head.addEventListener('submit', function (e) {
@@ -1122,8 +1337,9 @@
     document.querySelectorAll('.lang [data-lang]').forEach(function (b) { b.classList.toggle('active', b.dataset.lang === I18n.lang); });
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', UI.demoBar); else setTimeout(UI.demoBar, 0);
+  Orders.sweep();
 
   window.DB = DB; window.I18n = I18n; window.Auth = Auth; window.Catalog = Catalog; window.Pricing = Pricing; window.Cart = Cart;
-  window.Orders = Orders; window.Reports = Reports; window.UI = UI; window.Router = Router; window.Art = Art;
+  window.Orders = Orders; window.Notify = Notify; window.Support = Support; window.Reports = Reports; window.UI = UI; window.Router = Router; window.Art = Art;
   window.t = t; window.L = L;
 })();
